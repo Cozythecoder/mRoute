@@ -1,0 +1,16 @@
+{
+  "name": "@mroute/example-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mroute": "workspace:*"
+  },
+  "scripts": {
+    "build": "node -e \"console.log('mRoute node example build')\"",
+    "lint": "node --check index.mjs",
+    "typecheck": "node --check index.mjs",
+    "test": "node --check index.mjs",
+    "smoke": "node index.mjs"
+  }
+}

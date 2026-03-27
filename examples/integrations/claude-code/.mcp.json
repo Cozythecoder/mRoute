@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "mroute": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "packages/cli/dist/index.js",
+        "serve",
+        "mcp"
+      ],
+      "env": {
+        "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+        "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+        "GROQ_API_KEY": "${GROQ_API_KEY}",
+        "DASHSCOPE_API_KEY": "${DASHSCOPE_API_KEY}"
+      }
+    }
+  }
+}

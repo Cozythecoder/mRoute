@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mRoute | Multi-Provider Agent Gateway</title>
+    <meta
+      name="description"
+      content="Open-source routing across free tiers and executable provider routes, with a local gateway for Models.dev IDs, scenario workflows, runtime state, and honest reliability evidence."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-noise" aria-hidden="true"></div>
+    <main class="page-shell">
+      <section class="hero-shell">
+        <header class="topbar">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <div>
+              <p class="eyebrow">mRoute</p>
+              <p class="brand-subtitle">Multi-provider router and local agent gateway</p>
+            </div>
+          </div>
+          <div class="topbar-note">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Browser workbench connected to</span>
+            <strong id="api-base-label">http://127.0.0.1:8787</strong>
+          </div>
+        </header>
+
+        <section class="hero-grid">
+          <div class="hero-copy">
+            <p class="section-kicker">Local Gateway</p>
+            <h1>Route models. Run scenarios. Keep the gateway local.</h1>
+            <p class="hero-lede">
+              mRoute unifies free-tier-first routing, Models.dev-backed route IDs, OpenAI-compatible <code>/v1</code>,
+              MCP, local runtime state, cache visibility, and scenario lab workflows in one open-source gateway that
+              contributors can actually extend.
+            </p>
+            <div class="hero-actions">
+              <a class="button-primary" href="#workbench">Open Gateway Workbench</a>
+              <a class="button-secondary" href="#proof">See Reliability Proof</a>
+            </div>
+            <ul class="hero-metrics" aria-label="mRoute product metrics">
+              <li>
+                <strong>/v1 + MCP</strong>
+                <span>Use one local gateway for editors, coding CLIs, and custom tools</span>
+              </li>
+              <li>
+                <strong>Scenario Lab</strong>
+                <span>Create, build, run, and report on agent worlds from one runtime</span>
+              </li>
+              <li>
+                <strong>Local State</strong>
+                <span>Sessions, approvals, plugins, channels, nodes, and cache stay on your machine</span>
+              </li>
+            </ul>
+          </div>
+
+          <figure class="hero-study" id="proof">
+            <img src="./assets/rate-limit-study.svg" alt="mRoute live free model reliability study graph" />
+            <figcaption>
+              Reliability evidence still matters. The chart is why mRoute routes with capability checks, fallback
+              behavior, and explicit visibility into the free-tier surface instead of treating discovery as enough.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section class="proof-ribbon" aria-label="mRoute evidence and positioning">
+          <article>
+            <p class="proof-label">Catalog</p>
+            <h2>Route IDs stay consistent</h2>
+            <p>Import Models.dev, keep <code>provider/model</code> IDs stable, and layer mRoute’s own free-tier and execution rules on top.</p>
+          </article>
+          <article>
+            <p class="proof-label">Runtime</p>
+            <h2>Gateway state stays visible</h2>
+            <p>Expose cache, security policy, sessions, approvals, plugins, channels, and nodes through one local runtime surface.</p>
+          </article>
+          <article>
+            <p class="proof-label">Scenario</p>
+            <h2>Simulate before you ship</h2>
+            <p>Turn seed material into personas, run scenario rounds, generate reports, and chat with simulated stakeholders.</p>
+          </article>
+        </section>
+      </section>
+
+      <section class="surface-grid">
+        <article class="surface-intro">
+          <p class="section-kicker">Interfaces</p>
+          <h2>One routing core, many contributor entry points.</h2>
+          <p>
+            Start from the browser, point VS Code or AI SDK at the local gateway, wire Claude Code through MCP, or run
+            scenarios from the CLI and SDK. The interfaces stay aligned because routing, runtime state, and scenario
+            logic live in shared packages instead of being reimplemented ad hoc.
+          </p>
+        </article>
+
+        <div class="surface-cards" aria-label="Available mRoute interfaces">
+          <article>
+            <span>Node SDK</span>
+            <strong>Use routing, runtime state, approvals, cache, and scenarios in one TypeScript client.</strong>
+          </article>
+          <article>
+            <span>CLI</span>
+            <strong>Bootstrap, route, chat, inspect runtime state, and run scenario workflows from one command surface.</strong>
+          </article>
+          <article>
+            <span>OpenAI-Compatible API</span>
+            <strong>Expose <code>/v1/models</code> and <code>/v1/chat/completions</code> for tool ecosystems.</strong>
+          </article>
+          <article>
+            <span>Claude Code</span>
+            <strong>Connect through MCP and keep the project configuration in <code>.mcp.json</code>.</strong>
+          </article>
+          <article>
+            <span>VS Code</span>
+            <strong>Use the custom OpenAI-compatible model path against the local mRoute gateway.</strong>
+          </article>
+          <article>
+            <span>AI SDK</span>
+            <strong>Pass <code>provider/model</code> route IDs into one local OpenAI-compatible backend.</strong>
+          </article>
+          <article>
+            <span>Scenario Engine</span>
+            <strong>Build personas, run rounds, and generate reports with optional model enrichment.</strong>
+          </article>
+          <article>
+            <span>Runtime State</span>
+            <strong>Keep cache, approvals, channels, nodes, media, and sessions in a local, inspectable state root.</strong>
+          </article>
+          <article>
+            <span>Open contribution</span>
+            <strong>Add providers, adapters, and interfaces without forking routing rules or scenario logic.</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="workbench" id="workbench">
+        <div class="workbench-header">
+          <div>
+            <p class="section-kicker">Workbench</p>
+            <h2>Inspect the gateway from the browser.</h2>
+          </div>
+          <p>
+            This page now covers runtime status, provider and model inventory, free-tier picking, live chat, and
+            scenario inventory against the local API. Scenario creation and approval resolution still live in the CLI,
+            SDK, MCP, and REST surface.
+          </p>
+        </div>
+
+        <div class="workbench-grid">
+          <aside class="control-stack">
+            <section class="control-panel">
+              <div class="panel-head">
+                <h3>Routing Criteria</h3>
+                <p>Use the same inputs shared by the SDK, CLI, API, and MCP server.</p>
+              </div>
+
+              <label>
+                <span>API base URL</span>
+                <input id="api-base" value="http://127.0.0.1:8787" />
+              </label>
+
+              <label>
+                <span>Provider filter</span>
+                <input id="provider-filter" placeholder="all providers, or google / groq / openrouter" />
+              </label>
+
+              <label>
+                <span>Explicit route model</span>
+                <input id="route-model" placeholder="google/gemini-2.5-flash" />
+              </label>
+
+              <label>
+                <span>Modality</span>
+                <select id="modality">
+                  <option value="text">text</option>
+                  <option value="vision">vision</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Min context</span>
+                <input id="min-context" type="number" min="0" value="32000" />
+              </label>
+
+              <label class="toggle">
+                <input id="tools" type="checkbox" checked />
+                <span>Require tool support</span>
+              </label>
+
+              <div class="actions">
+                <button id="load-runtime">Load Runtime</button>
+                <button id="load-providers" class="ghost">Load Providers</button>
+                <button id="load-catalog-models" class="ghost">Load Catalog Models</button>
+                <button id="load-models">Load Free Models</button>
+                <button id="pick-model" class="ghost">Pick Best Model</button>
+                <button id="load-scenarios" class="ghost">Load Scenarios</button>
+              </div>
+            </section>
+
+            <section class="ops-note">
+              <p class="proof-label">Operator note</p>
+              <h3>Keep the evidence next to the runtime.</h3>
+              <p>
+                The graph is not decorative. It explains why mRoute keeps discovery, picking, fallback, and runtime
+                visibility in one system instead of promising that every free model is healthy today.
+              </p>
+            </section>
+          </aside>
+
+          <div class="output-stack">
+            <section class="output-panel">
+              <div class="panel-head">
+                <h3>Runtime Status</h3>
+                <p>Live results from <code>/runtime</code> and <code>/security</code>.</p>
+              </div>
+              <pre id="runtime-output">No request yet.</pre>
+            </section>
+
+            <div class="output-grid">
+              <section class="output-panel">
+                <div class="panel-head">
+                  <h3>Providers And Models</h3>
+                  <p>Browse <code>/providers</code>, <code>/models</code>, <code>/models/free</code>, and <code>/pick</code>.</p>
+                </div>
+                <pre id="models-output">No request yet.</pre>
+              </section>
+
+              <section class="output-panel">
+                <div class="panel-head">
+                  <h3>Scenario Inventory</h3>
+                  <p>Check the stored scenario projects in your local state root.</p>
+                </div>
+                <pre id="scenario-output">No request yet.</pre>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chat-shell">
+        <div class="panel-head">
+          <h2>Live Chat</h2>
+          <p>Send a request through <code>/chat</code> with an explicit route ID or the current routing criteria.</p>
+        </div>
+        <textarea id="prompt" rows="5">Summarize why mRoute is useful to an OSS contributor.</textarea>
+        <div class="actions">
+          <button id="send-chat">Send Chat</button>
+        </div>
+        <pre id="chat-output">No chat request yet.</pre>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

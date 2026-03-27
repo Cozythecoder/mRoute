@@ -1,0 +1,13 @@
+{
+  "name": "@mroute/sdk-python-meta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workspace wrapper for the real mRoute Python SDK package.",
+  "type": "module",
+  "scripts": {
+    "build": "python3 -m compileall src",
+    "lint": "python3 scripts/lint.py",
+    "typecheck": "python3 -m py_compile src/mroute/__init__.py src/mroute/client.py",
+    "test": "python3 -m unittest discover -s tests -p '*_test.py'"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@mroute/cli",
+  "version": "0.1.0",
+  "description": "CLI for discovering and chatting with free OpenRouter models through mRoute.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "bin": {
+    "mroute": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@mroute/api": "workspace:*",
+    "@mroute/mcp": "workspace:*",
+    "mroute": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsup",
+    "lint": "eslint src test --ext .ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

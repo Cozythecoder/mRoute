@@ -1,0 +1,109 @@
+<svg width="1400" height="900" viewBox="0 0 1400 900" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">mRoute live free model reliability study</title>
+  <desc id="desc">A poster-style chart summarizing mRoute's March 27, 2026 sweep of 27 free OpenRouter models, showing 2 passes, 2 timeouts, 3 privacy blocks, 12 throttled models, and 8 provider failures alongside documented free-tier request limits.</desc>
+  <rect width="1400" height="900" rx="36" fill="#080B0B"/>
+  <rect x="24" y="24" width="1352" height="852" rx="30" fill="url(#surface)"/>
+  <rect x="58" y="58" width="1284" height="784" rx="28" stroke="url(#frame)" stroke-width="1.5"/>
+
+  <g opacity="0.22">
+    <path d="M92 734H1308" stroke="#EEF2EE"/>
+    <path d="M92 612H1308" stroke="#EEF2EE"/>
+    <path d="M92 490H1308" stroke="#EEF2EE"/>
+    <path d="M92 368H1308" stroke="#EEF2EE"/>
+  </g>
+
+  <circle cx="1188" cy="138" r="138" fill="url(#glow)" opacity="0.72"/>
+
+  <text x="96" y="114" fill="#FFD9AF" font-size="22" font-family="'IBM Plex Mono', monospace" letter-spacing="0.24em">MROUTE LIVE RELIABILITY STUDY</text>
+  <text x="96" y="188" fill="#F5F4EE" font-size="78" font-family="'Arial', sans-serif" font-weight="700">Free models are easy to find.</text>
+  <text x="96" y="262" fill="#F5F4EE" font-size="78" font-family="'Arial', sans-serif" font-weight="700">Healthy free capacity is uneven.</text>
+  <text x="98" y="326" fill="#A8B4AE" font-size="28" font-family="'Arial', sans-serif">mRoute tested 27 current free OpenRouter models on 2026-03-27 with two prompts each: one exact-answer math check and one small JavaScript task.</text>
+
+  <g transform="translate(96 388)">
+    <text x="0" y="0" fill="#F5F4EE" font-size="34" font-family="'Arial', sans-serif" font-weight="700">Outcome breakdown</text>
+    <text x="0" y="42" fill="#9DAAA4" font-size="20" font-family="'IBM Plex Mono', monospace">2 models passed both prompts. 25 failed at least one prompt.</text>
+
+    <g transform="translate(0 94)">
+      <rect x="0" y="0" width="850" height="92" rx="28" fill="#101514" stroke="#2A3532"/>
+      <rect x="0" y="0" width="63" height="92" rx="28" fill="#38C889"/>
+      <rect x="63" y="0" width="63" height="92" fill="#F0AF4D"/>
+      <rect x="126" y="0" width="95" height="92" fill="#AA8CFF"/>
+      <rect x="221" y="0" width="378" height="92" fill="#FF873D"/>
+      <rect x="599" y="0" width="251" height="92" rx="0 28 28 0" fill="#FF536A"/>
+
+      <text x="18" y="56" fill="#082115" font-size="28" font-family="'IBM Plex Mono', monospace" font-weight="700">2</text>
+      <text x="80" y="56" fill="#2A1906" font-size="28" font-family="'IBM Plex Mono', monospace" font-weight="700">2</text>
+      <text x="144" y="56" fill="#201335" font-size="28" font-family="'IBM Plex Mono', monospace" font-weight="700">3</text>
+      <text x="242" y="56" fill="#351609" font-size="28" font-family="'IBM Plex Mono', monospace" font-weight="700">12</text>
+      <text x="619" y="56" fill="#380D15" font-size="28" font-family="'IBM Plex Mono', monospace" font-weight="700">8</text>
+    </g>
+
+    <g transform="translate(0 224)">
+      <g transform="translate(0 0)">
+        <circle cx="14" cy="14" r="10" fill="#38C889"/>
+        <text x="42" y="20" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Passed both prompts</text>
+        <text x="416" y="20" fill="#9DAAA4" font-size="22" font-family="'IBM Plex Mono', monospace">2 models · 7.4%</text>
+      </g>
+      <g transform="translate(0 58)">
+        <circle cx="14" cy="14" r="10" fill="#F0AF4D"/>
+        <text x="42" y="20" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Timed out on one prompt</text>
+        <text x="416" y="20" fill="#9DAAA4" font-size="22" font-family="'IBM Plex Mono', monospace">2 models · 7.4%</text>
+      </g>
+      <g transform="translate(0 116)">
+        <circle cx="14" cy="14" r="10" fill="#AA8CFF"/>
+        <text x="42" y="20" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Blocked by privacy or guardrails</text>
+        <text x="416" y="20" fill="#9DAAA4" font-size="22" font-family="'IBM Plex Mono', monospace">3 models · 11.1%</text>
+      </g>
+      <g transform="translate(0 174)">
+        <circle cx="14" cy="14" r="10" fill="#FF873D"/>
+        <text x="42" y="20" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Free-tier throttling</text>
+        <text x="416" y="20" fill="#9DAAA4" font-size="22" font-family="'IBM Plex Mono', monospace">12 models · 44.4%</text>
+      </g>
+      <g transform="translate(0 232)">
+        <circle cx="14" cy="14" r="10" fill="#FF536A"/>
+        <text x="42" y="20" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Provider-side chat failures</text>
+        <text x="416" y="20" fill="#9DAAA4" font-size="22" font-family="'IBM Plex Mono', monospace">8 models · 29.6%</text>
+      </g>
+    </g>
+  </g>
+
+  <g transform="translate(980 392)">
+    <rect x="0" y="0" width="280" height="350" rx="28" fill="#0D1212" stroke="#283330"/>
+    <text x="26" y="48" fill="#F5F4EE" font-size="24" font-family="'Arial', sans-serif" font-weight="700">Official free-tier notes</text>
+
+    <text x="26" y="102" fill="#FFD08D" font-size="42" font-family="'IBM Plex Mono', monospace" font-weight="700">20 RPM</text>
+    <text x="26" y="130" fill="#97A49E" font-size="18" font-family="'Arial', sans-serif">Documented request cap for free models.</text>
+
+    <path d="M26 156H254" stroke="#222C2A"/>
+
+    <text x="26" y="214" fill="#FFD08D" font-size="42" font-family="'IBM Plex Mono', monospace" font-weight="700">50 / day</text>
+    <text x="26" y="242" fill="#97A49E" font-size="18" font-family="'Arial', sans-serif">Fresh-account free-model requests per day.</text>
+
+    <path d="M26 268H254" stroke="#222C2A"/>
+
+    <text x="26" y="326" fill="#FFD08D" font-size="42" font-family="'IBM Plex Mono', monospace" font-weight="700">1000 / day</text>
+    <text x="26" y="354" fill="#97A49E" font-size="18" font-family="'Arial', sans-serif">Available after buying at least $10 in credits.</text>
+  </g>
+
+  <g transform="translate(980 756)">
+    <rect x="0" y="0" width="280" height="58" rx="18" fill="#131919" stroke="#283330"/>
+    <text x="18" y="23" fill="#F5F4EE" font-size="16" font-family="'Arial', sans-serif" font-weight="700">Reading:</text>
+    <text x="18" y="44" fill="#9DAAA4" font-size="16" font-family="'Arial', sans-serif">Discovery is broad. Reliability is dynamic.</text>
+  </g>
+
+  <defs>
+    <linearGradient id="surface" x1="68" y1="44" x2="1324" y2="858" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141918"/>
+      <stop offset="0.5" stop-color="#0B1010"/>
+      <stop offset="1" stop-color="#161B1A"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="58" y1="58" x2="1342" y2="842" gradientUnits="userSpaceOnUse">
+      <stop stop-color="rgba(255, 214, 165, 0.5)"/>
+      <stop offset="1" stop-color="rgba(255, 255, 255, 0.06)"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1188 138) rotate(90) scale(138)">
+      <stop stop-color="#F9A542"/>
+      <stop offset="1" stop-color="#F9A542" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>

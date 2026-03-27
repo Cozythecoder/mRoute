@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "paths": {
+      "@mroute/core": ["packages/core/src/index.ts"],
+      "@mroute/adapter-contracts": ["packages/adapter-contracts/src/index.ts"],
+      "@mroute/llm-cache": ["packages/llm-cache/src/index.ts"],
+      "@mroute/scenario-engine": ["packages/scenario-engine/src/index.ts"],
+      "@mroute/api": ["apps/api/src/index.ts"],
+      "@mroute/mcp": ["packages/mcp/src/index.ts"],
+      "mroute": ["packages/sdk-node/src/index.ts"]
+    },
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "create-mroute",
+  "version": "0.1.0",
+  "description": "Bootstrap a new mRoute starter project.",
+  "type": "module",
+  "bin": {
+    "create-mroute": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "dependencies": {
+    "@mroute/cli": "workspace:*"
+  },
+  "scripts": {
+    "build": "node --check index.js",
+    "lint": "node --check index.js",
+    "typecheck": "node --check index.js",
+    "test": "node --check index.js"
+  }
+}

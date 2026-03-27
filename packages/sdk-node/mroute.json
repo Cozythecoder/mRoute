@@ -1,0 +1,144 @@
+{
+  "$schema": "https://mroute.dev/config.schema.json",
+  "model": "google/gemini-2.5-flash",
+  "provider": {
+    "openrouter": {
+      "apiKeyEnv": "OPENROUTER_API_KEY"
+    },
+    "google": {
+      "apiKeyEnv": "GEMINI_API_KEY"
+    },
+    "groq": {
+      "apiKeyEnv": "GROQ_API_KEY"
+    },
+    "alibaba": {
+      "apiKeyEnv": "DASHSCOPE_API_KEY"
+    }
+  },
+  "server": {
+    "api": {
+      "host": "127.0.0.1",
+      "port": 8787
+    },
+    "mcp": {
+      "host": "127.0.0.1",
+      "port": 8788
+    },
+    "web": {
+      "host": "127.0.0.1",
+      "port": 4173
+    }
+  },
+  "agents": [
+    {
+      "id": "main",
+      "name": "Main",
+      "description": "Default assistant for local chat, API, MCP, and UI sessions.",
+      "model": "google/gemini-2.5-flash",
+      "tools": [
+        "chat",
+        "filesystem.read",
+        "git.read"
+      ],
+      "permissions": [
+        "filesystem-read-workspace",
+        "git-read",
+        "filesystem-write",
+        "network-egress"
+      ],
+      "skills": [
+        "routing",
+        "free-tier-selection"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "filesystem-read-workspace",
+      "effect": "allow",
+      "scope": "filesystem",
+      "match": "read:workspace",
+      "description": "Allow read-only access inside the current workspace."
+    },
+    {
+      "id": "git-read",
+      "effect": "allow",
+      "scope": "tool",
+      "match": "git:read",
+      "description": "Allow read-only git inspection commands."
+    },
+    {
+      "id": "filesystem-write",
+      "effect": "ask",
+      "scope": "filesystem",
+      "match": "write:*",
+      "description": "Ask before writing outside the approved workspace root."
+    },
+    {
+      "id": "network-egress",
+      "effect": "ask",
+      "scope": "network",
+      "match": "*",
+      "description": "Ask before connecting to new outbound hosts."
+    },
+    {
+      "id": "shell-dangerous",
+      "effect": "deny",
+      "scope": "shell",
+      "match": "rm -rf|sudo|curl |wget ",
+      "description": "Block obviously destructive shell patterns by default."
+    }
+  ],
+  "commands": [
+    {
+      "name": "summarize",
+      "prompt": "Summarize the current context and recommend the next action.",
+      "agent": "main",
+      "description": "Fast recap of the active session."
+    },
+    {
+      "name": "plan",
+      "prompt": "Create a concise implementation plan for the current task.",
+      "agent": "main",
+      "description": "Structured planning helper."
+    }
+  ],
+  "plugins": [],
+  "channels": [],
+  "nodes": [],
+  "theme": "mroute-graphite",
+  "keybinds": {
+    "send": "enter",
+    "newSession": "ctrl+n",
+    "commandPalette": "ctrl+k"
+  },
+  "cache": {
+    "backend": "memory",
+    "ttlMs": 300000,
+    "bridge": {
+      "kind": "lmcache",
+      "engine": "vllm",
+      "mode": "kv-offload"
+    }
+  },
+  "security": {
+    "mode": "standard",
+    "sandboxProvider": "mroute",
+    "workspaceRoot": "/Users/cozy/Documents/mRoute/packages/sdk-node",
+    "policy": {
+      "allowedHosts": [
+        "openrouter.ai",
+        "models.dev"
+      ],
+      "allowedPaths": [
+        "/Users/cozy/Documents/mRoute/packages/sdk-node"
+      ],
+      "blockedShellPatterns": [
+        "rm -rf",
+        "sudo",
+        "mkfs",
+        "dd if="
+      ]
+    }
+  }
+}

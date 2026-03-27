@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mRoute Docs</title>
+    <meta
+      name="description"
+      content="Documentation for mRoute, the open-source multi-provider routing and local agent gateway with Models.dev route IDs, scenario workflows, and runtime state."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">mRoute Documentation</p>
+          <h1>Multi-provider routing and local agent runtime, without platform lock-in.</h1>
+          <p class="lede">
+            mRoute combines free-tier-first routing, Models.dev-backed route IDs, an OpenAI-compatible gateway, MCP,
+            runtime state, cache visibility, and scenario lab workflows in one open-source repo.
+          </p>
+          <div class="hero-actions">
+            <a href="#start">Start Here</a>
+            <a href="#scope" class="ghost">Current Scope</a>
+          </div>
+        </div>
+        <div class="hero-diagram" aria-hidden="true">
+          <div class="beam beam-a"></div>
+          <div class="beam beam-b"></div>
+          <div class="beam beam-c"></div>
+          <div class="node node-core">gateway</div>
+          <div class="node node-sdk">sdk</div>
+          <div class="node node-cli">cli</div>
+          <div class="node node-api">api</div>
+          <div class="node node-mcp">mcp</div>
+        </div>
+      </section>
+
+      <section id="start" class="section split">
+        <div>
+          <p class="section-label">Install</p>
+          <h2>Get to a local gateway quickly.</h2>
+          <pre><code>pnpm install
+pnpm check
+pnpm --filter @mroute/api start</code></pre>
+          <p class="body">
+            Set <code>MROUTE_STATE_DIR</code> if you want runtime state somewhere other than the default local app
+            directory.
+          </p>
+        </div>
+        <div>
+          <p class="section-label">Connect</p>
+          <h2>Use the surface that matches your toolchain.</h2>
+          <ul class="rail">
+            <li><strong>Node SDK</strong><span>Routing, runtime state, approvals, cache, and scenarios in TypeScript.</span></li>
+            <li><strong>CLI</strong><span>Bootstrap, inspect providers/models, chat, and run scenario flows.</span></li>
+            <li><strong>OpenAI-Compatible API</strong><span>Use <code>/v1/models</code> and <code>/v1/chat/completions</code>.</span></li>
+            <li><strong>MCP</strong><span>Connect Claude Code and assistant runtimes through a tool server.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="packages" class="section">
+        <p class="section-label">Package Map</p>
+        <h2>One routing core, one local runtime, many interfaces.</h2>
+        <div class="matrix">
+          <article>
+            <h3>@mroute/core</h3>
+            <p>Catalog import, OpenRouter discovery, free-tier classification, normalization, cache, and model picking.</p>
+          </article>
+          <article>
+            <h3>mroute</h3>
+            <p>Node SDK for multi-provider routing, approvals, runtime state, chat execution, and scenario workflows.</p>
+          </article>
+          <article>
+            <h3>@mroute/cli</h3>
+            <p>Human and CI entrypoint for providers, models, runtime visibility, chat, serve, and scenarios.</p>
+          </article>
+          <article>
+            <h3>@mroute/api</h3>
+            <p>Local HTTP gateway for browser clients, OpenAI-compatible tooling, and runtime/status inspection.</p>
+          </article>
+          <article>
+            <h3>@mroute/mcp</h3>
+            <p>MCP server exposing routing, cache, and scenario tools over stdio.</p>
+          </article>
+          <article>
+            <h3>@mroute/scenario-engine</h3>
+            <p>Persona generation, world building, simulation rounds, reporting, and persona chat.</p>
+          </article>
+          <article>
+            <h3>@mroute/llm-cache</h3>
+            <p>Memory, file, Redis, and LMCache-aware response caching for the local runtime.</p>
+          </article>
+          <article>
+            <h3>Python SDK</h3>
+            <p>Cross-language access for scripts, notebooks, and backend workers.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div>
+          <p class="section-label">Gateway</p>
+          <h2>Use Models.dev route IDs through one local backend.</h2>
+          <p class="body">
+            mRoute imports the Models.dev catalog, keeps explicit <code>provider/model</code> IDs, and layers its own
+            free-tier and execution rules on top. Free-model discovery and automatic picking stay free-tier-first.
+          </p>
+          <pre><code>mroute serve api
+curl http://127.0.0.1:8787/v1/models
+
+OPENROUTER_API_KEY=... mroute chat "hello"
+GEMINI_API_KEY=... mroute chat "hello" --model google/gemini-2.5-flash</code></pre>
+        </div>
+        <div>
+          <p class="section-label">Integrations</p>
+          <ul class="rail">
+            <li><strong>VS Code</strong><span>Point custom OpenAI-compatible model config at <code>http://127.0.0.1:8787/v1</code>.</span></li>
+            <li><strong>Claude Code</strong><span>Use MCP through <code>mroute serve mcp</code>.</span></li>
+            <li><strong>AI SDK</strong><span>Use the local <code>/v1</code> gateway with explicit route IDs.</span></li>
+            <li><strong>Other coding CLIs</strong><span>Any OpenAI-compatible client can talk to mRoute with non-streaming chat.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div>
+          <p class="section-label">Scenario Lab</p>
+          <h2>Run local worlds before you automate around them.</h2>
+          <p class="body">
+            Scenario flows are local-first. They build personas from seed material, run simulation rounds, generate a
+            report, and let you chat with the resulting personas. Provider calls are optional enrichment, not a hard
+            dependency.
+          </p>
+          <pre><code>MROUTE_STATE_DIR=/tmp/mroute-state mroute scenario create \
+  --title "Council" \
+  --requirement "Model a city budget dispute." \
+  --seed "Alice is mayor. Bob runs the port. Carol leads the union."
+
+mroute scenario build &lt;project-id&gt;
+mroute scenario run &lt;project-id&gt; --rounds 2
+mroute scenario report &lt;run-id&gt;
+mroute scenario ask &lt;run-id&gt; &lt;persona-id&gt; "What do you want next?"</code></pre>
+        </div>
+        <div>
+          <img src="./assets/rate-limit-study.svg" alt="Graph of the mRoute live free model reliability study" class="study-image" />
+        </div>
+      </section>
+
+      <section id="scope" class="section split">
+        <div>
+          <p class="section-label">Current Scope</p>
+          <h2>What is already in the shipped product.</h2>
+          <ul class="rail">
+            <li><strong>Browser UI</strong><span>Runtime status, provider/model browsing, free-model picking, live chat, and scenario inventory.</span></li>
+            <li><strong>CLI / SDK / API</strong><span>Scenario create/build/run/report/persona chat plus runtime and approval flows.</span></li>
+            <li><strong>Gateway</strong><span><code>/v1</code> is available today and returns executable catalog models.</span></li>
+            <li><strong>Streaming</strong><span>The OpenAI-compatible surface is non-streaming today. Send <code>stream=false</code>.</span></li>
+          </ul>
+        </div>
+        <div>
+          <p class="section-label">Security</p>
+          <h2>Current security boundary.</h2>
+          <ul class="rail">
+            <li><strong>Standard mode</strong><span>Cross-platform default with no mandatory sandbox dependencies.</span></li>
+            <li><strong>Secure mode</strong><span>Outbound host approvals, filesystem path approvals, and shell policy enforcement inside the runtime wrappers.</span></li>
+            <li><strong>Not an OS sandbox</strong><span>Secure mode is not full container or kernel isolation yet. It is runtime policy enforcement, not a full host sandbox.</span></li>
+            <li><strong>State root</strong><span>Set <code>MROUTE_STATE_DIR</code> to control where sessions, approvals, media, cache, and scenario state live.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section final">
+        <div>
+          <p class="section-label">Next Step</p>
+          <h2>Start locally, then point your editor, CLI, or workflow at the gateway.</h2>
+        </div>
+        <a href="#start" class="launch">Get Started</a>
+      </section>
+    </main>
+  </body>
+</html>

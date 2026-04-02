@@ -4,5 +4,6 @@ declare module "redis" {
     get(key: string): Promise<string | null>;
     set(key: string, value: string, options?: { PX?: number }): Promise<unknown>;
     quit(): Promise<unknown>;
+    disconnect(): Promise<void>;
   };
 }

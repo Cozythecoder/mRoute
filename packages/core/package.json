@@ -1,7 +1,7 @@
 {
   "name": "@mroute/core",
   "version": "0.1.0",
-  "description": "Core model discovery, normalization, cache, and picking logic for mRoute.",
+  "description": "Core LLM provider management with direct API connections (no OpenRouter).",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -14,12 +14,52 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./bridge": {
+      "types": "./dist/bridge/index.d.ts",
+      "import": "./dist/bridge/index.js",
+      "require": "./dist/bridge/index.cjs"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js",
+      "require": "./dist/cli/index.cjs"
+    },
+    "./research": {
+      "types": "./dist/research/index.d.ts",
+      "import": "./dist/research/index.js",
+      "require": "./dist/research/index.cjs"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js",
+      "require": "./dist/search/index.cjs"
+    },
+    "./swarm": {
+      "types": "./dist/swarm/types.d.ts",
+      "import": "./dist/swarm/types.js",
+      "require": "./dist/swarm/types.cjs"
+    },
+    "./task-manager": {
+      "types": "./dist/task-manager.d.ts",
+      "import": "./dist/task-manager.js",
+      "require": "./dist/task-manager.cjs"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js",
+      "require": "./dist/types.cjs"
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "build": "tsup src/index.ts src/types.ts src/base-provider.ts src/provider-manager.ts src/provider-manager.ts src/task-manager.ts src/provider-router.ts src/queen-coordinator.ts src/agent-types.ts src/providers/index.ts src/providers/anthropic.ts src/providers/openai.ts src/providers/google.ts src/providers/cohere.ts src/providers/ollama.ts src/providers/local.ts src/sparc/index.ts src/sparc/types.ts src/sparc/orchestrator.ts src/sparc/agents.ts src/sparc/prompts.ts src/resilience/index.ts src/resilience/circuit-breaker.ts src/resilience/circuit-state.ts src/resilience/failure-tracker.ts src/resilience/recovery-detector.ts src/resilience/cascade-prevention.ts src/tools/index.ts src/tools/types.ts src/tools/base.ts src/tools/registry.ts src/tools/executor.ts src/tools/file-tools.ts src/tools/search-tools.ts src/tools/web-tools.ts src/tools/bash-tool.ts src/tools/interactive-tools.ts src/swarm/types.ts src/tools/utility-tools.ts src/memory/types.ts src/memory/storage.ts src/memory/session-memory.ts src/memory/durable-memory.ts src/memory/team-memory.ts src/memory/index.ts src/bridge/index.ts src/bridge/types.ts src/bridge/engine.ts src/bridge/api-client.ts src/bridge/session-spawner.ts src/bridge/state-manager.ts src/bridge/qrcode.ts src/search.ts src/search/index.ts src/search/fuzzy.ts src/search/content.ts src/search/indexer.ts src/search/transcript.ts src/search/tools.ts src/research/index.ts src/research/types.ts src/research/orchestrator.ts src/cli/index.ts src/cli/types.ts src/cli/lifecycle-manager.ts src/cli/store.ts src/cli/npm-client.ts src/cli/registry.ts src/cli/health-agent.ts src/cli/install-agent.ts src/cli/update-agent.ts src/cli/config-agent.ts --format esm,cjs --dts --tsconfig tsconfig.json",
     "lint": "eslint src test --ext .ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.22.4",
+    "globby": "^14.0.0",
+    "qrcode": "^1.5.4"
   }
 }

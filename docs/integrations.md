@@ -17,6 +17,9 @@ The gateway listens on `http://127.0.0.1:8787` by default and exposes:
 
 - `GET /v1/models`
 - `POST /v1/chat/completions`
+- `POST /v1/responses`
+- `GET /v1/responses/:id`
+- `GET /v1/responses/:id/input_items`
 
 `/v1/models` exposes the executable Models.dev-backed catalog that mRoute can route today.
 
@@ -31,6 +34,7 @@ Use `provider/model` route IDs as the model name, for example:
 Current limitation:
 
 - The OpenAI-compatible gateway is non-streaming today. Use `stream: false`.
+- `responses` compatibility is text-first today. Tool definitions can inform model selection, but mRoute does not execute OpenAI function tools on your behalf yet.
 
 ### VS Code
 
@@ -86,6 +90,31 @@ This is the current best-fit path when you want:
 - one local gateway for multiple upstream providers
 - access to the executable subset of the Models.dev catalog through one endpoint
 
+## Responses-Compatible Tools
+
+For tools that prefer the OpenAI Responses API shape, point them at the same `http://127.0.0.1:8787/v1` base URL.
+
+Supported routes:
+
+- `POST /v1/responses`
+- `GET /v1/responses/:id`
+- `GET /v1/responses/:id/input_items`
+
+Recommended when the client is closer to a Codex-style or newer OpenAI SDK integration than a legacy chat-completions client.
+
+Example request:
+
+```bash
+curl -sS http://127.0.0.1:8787/v1/responses \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "google/gemini-2.5-flash",
+    "stream": false,
+    "instructions": "Answer briefly.",
+    "input": "Say hello from mRoute."
+  }'
+```
+
 ## Generic OpenAI-Compatible Tools
 
 Any tool that accepts a custom OpenAI-compatible base URL can connect to mRoute the same way:
@@ -93,5 +122,6 @@ Any tool that accepts a custom OpenAI-compatible base URL can connect to mRoute 
 - Base URL: `http://127.0.0.1:8787/v1`
 - Model name: an mRoute `provider/model` route ID
 - API key: optional on the mRoute side today; some clients may still require a placeholder value in their own UI
+- Prefer `chat/completions` for older clients and `responses` for newer OpenAI-style clients.
 
 That covers tools in the same class as OpenCode-compatible model backends and other coding CLIs that support custom OpenAI-compatible providers.

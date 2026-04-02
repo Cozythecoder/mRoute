@@ -1,4 +1,7 @@
 packages:
-  - "packages/*"
-  - "apps/*"
-  - "examples/*"
+  - packages/*
+  - apps/*
+  - examples/*
+
+ignoredBuiltDependencies:
+  - better-sqlite3

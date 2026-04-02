@@ -61,7 +61,7 @@ pnpm --filter @mroute/api start</code></pre>
           <ul class="rail">
             <li><strong>Node SDK</strong><span>Routing, runtime state, approvals, cache, and scenarios in TypeScript.</span></li>
             <li><strong>CLI</strong><span>Bootstrap, inspect providers/models, chat, and run scenario flows.</span></li>
-            <li><strong>OpenAI-Compatible API</strong><span>Use <code>/v1/models</code> and <code>/v1/chat/completions</code>.</span></li>
+            <li><strong>OpenAI-Compatible API</strong><span>Use <code>/v1/models</code>, <code>/v1/chat/completions</code>, and <code>/v1/responses</code>.</span></li>
             <li><strong>MCP</strong><span>Connect Claude Code and assistant runtimes through a tool server.</span></li>
           </ul>
         </div>
@@ -126,7 +126,7 @@ GEMINI_API_KEY=... mroute chat "hello" --model google/gemini-2.5-flash</code></p
             <li><strong>VS Code</strong><span>Point custom OpenAI-compatible model config at <code>http://127.0.0.1:8787/v1</code>.</span></li>
             <li><strong>Claude Code</strong><span>Use MCP through <code>mroute serve mcp</code>.</span></li>
             <li><strong>AI SDK</strong><span>Use the local <code>/v1</code> gateway with explicit route IDs.</span></li>
-            <li><strong>Other coding CLIs</strong><span>Any OpenAI-compatible client can talk to mRoute with non-streaming chat.</span></li>
+            <li><strong>Other coding CLIs</strong><span>Any OpenAI-compatible client can talk to mRoute with non-streaming chat or responses.</span></li>
           </ul>
         </div>
       </section>
@@ -164,6 +164,7 @@ mroute scenario ask &lt;run-id&gt; &lt;persona-id&gt; "What do you want next?"</
             <li><strong>CLI / SDK / API</strong><span>Scenario create/build/run/report/persona chat plus runtime and approval flows.</span></li>
             <li><strong>Gateway</strong><span><code>/v1</code> is available today and returns executable catalog models.</span></li>
             <li><strong>Streaming</strong><span>The OpenAI-compatible surface is non-streaming today. Send <code>stream=false</code>.</span></li>
+            <li><strong>Responses API</strong><span>mRoute now exposes a text-first <code>/v1/responses</code> compatibility layer for newer OpenAI-style tools.</span></li>
           </ul>
         </div>
         <div>

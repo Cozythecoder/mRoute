@@ -1,0 +1,12 @@
+{
+  "name": "mroute",
+  "version": "1.0.0",
+  "description": "Multi-provider LLM routing with agents",
+  "tools": [
+    "mroute_list_providers",
+    "mroute_list_models",
+    "mroute_chat",
+    "mroute_spawn_agent",
+    "mroute_get_agent_config"
+  ]
+}

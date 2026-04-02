@@ -1,13 +1,9 @@
-import {
-  getFreeModels,
-  getModels,
-  pickBestModel,
-  type CoreOptions,
-  type GetModelsOptions,
-  type NormalizedModel,
-  type PickBestModelCriteria,
-  type PickBestModelOptions
-} from "@mroute/core";
+/**
+ * Adapter Contracts - Legacy adapter support
+ * @deprecated This package is deprecated. Use @mroute/core directly with ProviderManager.
+ */
+
+import type { NormalizedModel } from "@mroute/core";
 
 export interface AdapterCapabilities {
   chat?: boolean;
@@ -23,59 +19,32 @@ export interface AdapterMetadata {
   capabilities?: AdapterCapabilities;
 }
 
+/** @deprecated Use ProviderManager directly */
 export interface AdapterContext {
   metadata: AdapterMetadata;
-  getModels(options?: GetModelsOptions): Promise<NormalizedModel[]>;
-  getFreeModels(options?: GetModelsOptions): Promise<NormalizedModel[]>;
-  pickModel(criteria?: PickBestModelCriteria, options?: PickBestModelOptions): Promise<NormalizedModel | undefined>;
-  assertFreeModel(modelId: string, options?: GetModelsOptions): Promise<NormalizedModel>;
+  listModels(): Promise<NormalizedModel[]>;
 }
 
 export interface AdapterFactoryOptions {
   metadata: AdapterMetadata;
-  defaults?: CoreOptions;
 }
 
-function mergeOptions<T extends CoreOptions | GetModelsOptions | PickBestModelOptions>(
-  defaults: CoreOptions | undefined,
-  options: T | undefined
-): T {
-  return {
-    ...(defaults ?? {}),
-    ...(options ?? {}),
-    requestHeaders: {
-      ...(defaults?.requestHeaders ?? {}),
-      ...(options?.requestHeaders ?? {})
-    },
-    cache: {
-      ...(defaults?.cache ?? {}),
-      ...(options?.cache ?? {})
-    }
-  } as T;
-}
-
-export async function assertFreeModelId(
-  modelId: string,
-  options: GetModelsOptions = {}
-): Promise<NormalizedModel> {
-  const freeModels = await getFreeModels(options);
-  const match = freeModels.find((model) => model.id === modelId);
-
-  if (!match) {
-    throw new Error(`Model "${modelId}" is not classified as free by mRoute.`);
-  }
-
-  return match;
-}
-
+/** @deprecated Adapter system is deprecated. Use ProviderManager directly */
 export function createAdapterContext(options: AdapterFactoryOptions): AdapterContext {
+  console.warn("Adapter system is deprecated. Use @mroute/core ProviderManager directly.");
   return {
     metadata: options.metadata,
-    getModels: (runtimeOptions) => getModels(mergeOptions(options.defaults, runtimeOptions)),
-    getFreeModels: (runtimeOptions) => getFreeModels(mergeOptions(options.defaults, runtimeOptions)),
-    pickModel: (criteria, runtimeOptions) =>
-      pickBestModel(criteria, mergeOptions(options.defaults, runtimeOptions)),
-    assertFreeModel: (modelId, runtimeOptions) =>
-      assertFreeModelId(modelId, mergeOptions(options.defaults, runtimeOptions))
+    listModels: async () => [],
   };
 }
+
+/** @deprecated Use ProviderManager.listModels() directly */
+export async function assertFreeModelId(
+  modelId: string,
+): Promise<NormalizedModel> {
+  console.warn("assertFreeModelId is deprecated. Use ProviderManager.listModels() directly.");
+  throw new Error("Free model checking is no longer supported. Use ProviderManager directly.");
+}
+
+// Re-export types from core for backwards compatibility
+export type { NormalizedModel } from "@mroute/core";

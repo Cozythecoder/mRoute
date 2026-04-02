@@ -1,109 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NormalizedModel, ProviderCatalogEntry } from "mroute";
 
-import { MRouteMcpServer } from "../src/index";
+import { MRouteMcpServer, type McpClient } from "../src/index";
 
-const groqProvider: ProviderCatalogEntry = {
-  id: "groq",
-  modelsDevProviderId: "groq",
-  name: "Groq",
-  description: "Fast free inference",
-  freeTierKind: "ongoing_free",
-  discoveryMode: "catalog",
-  chatSupported: true,
-  modelIdFormat: "provider/model",
-  apiKeyEnvVars: ["GROQ_API_KEY"],
-  documentationUrls: ["https://console.groq.com/docs/rate-limits"],
-  notes: ["free plan"]
-};
-
-const freeModel: NormalizedModel = {
-  id: "mroute/free-model:free",
-  routeId: "openrouter/mroute/free-model:free",
-  provider: "openrouter",
-  name: "Free Model",
-  contextLength: 32768,
-  inputModalities: ["text"],
-  outputModalities: ["text"],
-  supportedParameters: ["tools"],
-  pricing: { prompt: "0", completion: "0" },
-  isFree: true,
-  isRouterFallback: false,
-  raw: { id: "mroute/free-model:free", name: "Free Model" }
-};
-
-function createClient() {
+function createClient(): McpClient {
   return {
-    listProviders: vi.fn(async () => [groqProvider]),
-    listModels: vi.fn(async () => [freeModel]),
-    listFreeModels: vi.fn(async () => [freeModel]),
-    pickModel: vi.fn(async () => freeModel),
-    getCacheStatus: vi.fn(() => ({
-      backend: "memory" as const,
-      enabled: true,
-      namespace: "mroute",
-      ttlMs: 300000
-    })),
-    listScenarioProjects: vi.fn(async () => []),
-    createScenarioProject: vi.fn(async () => ({
-      id: "scenario_1",
-      title: "Scenario",
-      requirement: "Predict the outcome.",
-      createdAt: "2026-03-27T00:00:00.000Z",
-      updatedAt: "2026-03-27T00:00:00.000Z",
-      status: "draft" as const,
-      seeds: [],
-      entities: [],
-      personas: [],
-      graphEdges: []
-    })),
-    buildScenarioWorld: vi.fn(async () => ({
-      id: "scenario_1",
-      title: "Scenario",
-      requirement: "Predict the outcome.",
-      createdAt: "2026-03-27T00:00:00.000Z",
-      updatedAt: "2026-03-27T00:00:00.000Z",
-      status: "world_built" as const,
-      seeds: [],
-      entities: [],
-      personas: [],
-      graphEdges: []
-    })),
-    runScenario: vi.fn(async () => ({
-      id: "run_1",
-      projectId: "scenario_1",
-      title: "Scenario Run",
-      createdAt: "2026-03-27T00:00:00.000Z",
-      updatedAt: "2026-03-27T00:00:00.000Z",
-      rounds: [],
-      status: "completed" as const,
-      totalRounds: 4
-    })),
-    generateScenarioReport: vi.fn(async () => ({
-      id: "report_1",
-      projectId: "scenario_1",
-      runId: "run_1",
-      createdAt: "2026-03-27T00:00:00.000Z",
-      executiveSummary: "summary",
-      outcomes: [],
-      risks: [],
-      opportunities: [],
-      markdown: "# report"
-    })),
-    chatWithScenarioPersona: vi.fn(async () => "persona reply"),
+    listProviders: vi.fn(() => [
+      { name: "anthropic" as const, available: true },
+      { name: "openai" as const, available: false }
+    ]),
+    listModels: vi.fn(async () => ["anthropic/claude-3-5-sonnet-20241022", "openai/gpt-4o"]),
     chat: vi.fn(async () => ({
       id: "chat_123",
-      model: "mroute/free-model:free",
-      choices: [
-        {
-          index: 0,
-          message: {
-            role: "assistant",
-            content: "hello from mcp"
-          }
-        }
-      ]
-    }))
+      model: "anthropic/claude-3-5-sonnet-20241022",
+      provider: "anthropic",
+      content: "hello from mcp",
+      usage: {
+        promptTokens: 10,
+        completionTokens: 20,
+        totalTokens: 30
+      }
+    })),
+    initialize: vi.fn(async () => {}),
+    shutdown: vi.fn(async () => {})
   };
 }
 
@@ -123,11 +41,11 @@ describe("@mroute/mcp", () => {
 
     expect((initialize?.result as { serverInfo: { name: string } }).serverInfo.name).toBe("mroute-mcp");
     expect((tools?.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name)).toContain(
-      "list_free_models"
+      "list_providers"
     );
   });
 
-  it("lists free providers", async () => {
+  it("lists providers", async () => {
     const client = createClient();
     const server = new MRouteMcpServer(client);
     const response = await server.handleRequest({
@@ -135,16 +53,16 @@ describe("@mroute/mcp", () => {
       id: 5,
       method: "tools/call",
       params: {
-        name: "list_free_providers",
+        name: "list_providers",
         arguments: {}
       }
     });
 
-    expect(client.listProviders).toHaveBeenCalledWith({ executableOnly: true });
-    expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("\"id\": \"groq\"");
+    expect(client.listProviders).toHaveBeenCalled();
+    expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("anthropic");
   });
 
-  it("calls the pick tool", async () => {
+  it("lists models", async () => {
     const client = createClient();
     const server = new MRouteMcpServer(client);
     const response = await server.handleRequest({
@@ -152,19 +70,13 @@ describe("@mroute/mcp", () => {
       id: 3,
       method: "tools/call",
       params: {
-        name: "pick_best_model",
-        arguments: {
-          modality: "vision",
-          tools: true
-        }
+        name: "list_models",
+        arguments: {}
       }
     });
 
-    expect(client.pickModel).toHaveBeenCalledWith({
-      modality: "vision",
-      tools: true
-    });
-    expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("mroute/free-model:free");
+    expect(client.listModels).toHaveBeenCalled();
+    expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("claude-3-5-sonnet");
   });
 
   it("calls chat_with_model", async () => {
@@ -174,7 +86,7 @@ describe("@mroute/mcp", () => {
       id: 4,
       method: "tools/call",
       params: {
-        name: "chat_with_model",
+        name: "chat",
         arguments: {
           prompt: "hello"
         }
@@ -182,24 +94,5 @@ describe("@mroute/mcp", () => {
     });
 
     expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("hello from mcp");
-  });
-
-  it("creates a scenario through MCP", async () => {
-    const server = new MRouteMcpServer(createClient());
-    const response = await server.handleRequest({
-      jsonrpc: "2.0",
-      id: 6,
-      method: "tools/call",
-      params: {
-        name: "create_scenario",
-        arguments: {
-          title: "Scenario",
-          requirement: "Predict the outcome.",
-          seed: "Seed material"
-        }
-      }
-    });
-
-    expect((response?.result as { content: Array<{ text: string }> }).content[0]?.text).toContain("\"scenario_1\"");
   });
 });

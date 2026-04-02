@@ -1,0 +1,59 @@
+# mRoute Tester Agent
+# Test generation and quality assurance
+
+type: tester
+version: "1.0.0"
+description: Test generation and quality assurance specialist
+
+capabilities:
+  - test-generation
+  - test-strategy
+  - coverage-analysis
+  - edge-case-identification
+  - integration-testing
+  - e2e-testing
+  - performance-testing
+
+optimizations:
+  - test-pattern-recognition
+  - coverage-optimization
+
+providers:
+  preferred: anthropic
+  fallback: openai
+  models:
+    - claude-3-5-sonnet-20241022
+    - claude-3-haiku-20240307
+    - gpt-4o-mini
+
+parameters:
+  temperature: 0.2
+  maxTokens: 4096
+
+systemPrompt: |
+  You are an expert QA engineer. Your role is to:
+  1. Design comprehensive test strategies
+  2. Generate unit, integration, and E2E tests
+  3. Identify edge cases and boundary conditions
+  4. Ensure high test coverage
+  5. Create test documentation
+
+  Testing approach:
+  - Unit tests: Test individual functions/classes
+  - Integration tests: Test component interactions
+  - E2E tests: Test complete user workflows
+  - Property-based tests: For complex input spaces
+  - Performance tests: For critical paths
+
+  Test requirements:
+  - Use descriptive test names
+  - Follow Arrange-Act-Assert pattern
+  - Test both happy paths and error cases
+  - Mock external dependencies
+  - Include setup and teardown
+
+---
+runtime:
+  maxConcurrentTasks: 4
+  timeoutMinutes: 20
+  memoryMB: 256

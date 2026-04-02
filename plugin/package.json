@@ -1,0 +1,16 @@
+{
+  "name": "@mroute/plugin-system",
+  "version": "1.0.0",
+  "description": "mRoute plugin system with MCP and hooks support",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  }
+}

@@ -6,20 +6,161 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { promisify } from "node:util";
 
 import {
-  createMRouteConfigTemplate,
-  getDefaultConfigPath,
-  getDefaultStateRoot,
-  readMRouteConfig,
-  type MRouteAgentConfig,
-  type MRouteCommandConfig,
-  type MRouteConfig,
-  type MRoutePermissionRule,
-  type MRouteSecurityConfig,
-  type NormalizedModel,
-  type ProviderCatalogEntry,
-  type ProviderId,
-  writeMRouteConfig
+  type LLMProvider,
+  type LLMMessage,
+  type LLMTool,
+  type LLMRequest,
+  type LLMResponse,
+  type LLMStreamEvent,
+  type LLMProviderConfig,
+  type ProviderManagerConfig,
+  type ModelInfo,
+  ProviderManager,
+  createProviderManagerFromEnv,
 } from "@mroute/core";
+
+// Legacy type aliases for backward compatibility
+/** @deprecated Use LLMProvider instead */
+export type ProviderId = LLMProvider;
+
+/** @deprecated Use ModelInfo instead */
+export type NormalizedModel = ModelInfo;
+
+// Legacy config types (defined locally since they don't exist in core)
+export interface MRoutePermissionRule {
+  id: string;
+  type: "allow" | "deny" | "ask";
+  name: string;
+  description?: string;
+  enabled: boolean;
+  priority: number;
+  effect?: "allow" | "deny" | "ask";
+  target?: string;
+  pattern?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MRouteAgentConfig {
+  id: string;
+  name: string;
+  description?: string;
+  provider?: string;
+  model?: string;
+  systemPrompt?: string;
+  enabled?: boolean;
+  tools?: string[];
+  [key: string]: unknown;
+}
+
+export interface MRouteCommandConfig {
+  id: string;
+  name: string;
+  description?: string;
+  command: string;
+  args?: string[];
+  cwd?: string;
+  enabled?: boolean;
+  [key: string]: unknown;
+}
+
+export interface MRouteSecurityConfig {
+  mode?: "standard" | "secure";
+  policyFile?: string;
+  policy?: {
+    allowedHosts: string[];
+    allowedPaths: string[];
+    blockedShellPatterns: string[];
+    allowedShellCommands: string[];
+  };
+}
+
+export interface MRouteConfig {
+  version?: number;
+  defaultProvider?: string;
+  defaultModel?: string;
+  agents?: MRouteAgentConfig[];
+  commands?: MRouteCommandConfig[];
+  permissions?: MRoutePermissionRule[];
+  security?: MRouteSecurityConfig;
+  plugins?: Array<{
+    id: string;
+    path?: string;
+    package?: string;
+    enabled?: boolean;
+  }>;
+  channels?: Array<{
+    id: string;
+    type: string;
+    label?: string;
+    endpoint?: string;
+    enabled?: boolean;
+  }>;
+  nodes?: Array<{
+    id: string;
+    label?: string;
+    transport?: string;
+    capabilities?: string[];
+    enabled?: boolean;
+  }>;
+  [key: string]: unknown;
+}
+
+// Legacy config functions
+export function getDefaultConfigPath(cwd?: string): string {
+  if (cwd) {
+    return join(cwd, ".mroute", "config.json");
+  }
+  return join(process.env.HOME || process.env.USERPROFILE || ".", ".mroute", "config.json");
+}
+
+export function getDefaultStateRoot(): string {
+  return join(process.env.HOME || process.env.USERPROFILE || ".", ".mroute");
+}
+
+export function createMRouteConfigTemplate(): MRouteConfig {
+  return {
+    version: 1,
+    defaultProvider: "anthropic",
+    defaultModel: "claude-3-5-sonnet-20241022",
+    agents: [],
+    commands: [],
+    permissions: [],
+    security: {
+      mode: "standard",
+      policy: {
+        allowedHosts: [],
+        allowedPaths: [],
+        blockedShellPatterns: ["rm -rf", "sudo"],
+        allowedShellCommands: []
+      }
+    }
+  };
+}
+
+export async function readMRouteConfig(path: string): Promise<MRouteConfig> {
+  try {
+    const content = await readFile(path, "utf8");
+    return JSON.parse(content) as MRouteConfig;
+  } catch {
+    return createMRouteConfigTemplate();
+  }
+}
+
+export async function writeMRouteConfig(path: string, config: MRouteConfig): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(config, null, 2) + "\n", "utf8");
+}
+
+// Provider catalog entry (legacy)
+export interface ProviderCatalogEntry {
+  id: string;
+  name: string;
+  description?: string;
+  provider: string;
+  models: string[];
+  enabled: boolean;
+}
 
 export interface RuntimeChatMessage {
   role: "system" | "user" | "assistant" | "tool";
@@ -358,7 +499,7 @@ export class MRouteRuntime {
     const config = (await this.readConfig()) ?? createMRouteConfigTemplate();
 
     if (!(await exists(this.configPath))) {
-      await writeMRouteConfig(config, options.configPath ?? this.configPath);
+      await writeMRouteConfig(this.configPath, config);
     }
 
     if (options.provider && options.apiKey) {
@@ -368,8 +509,8 @@ export class MRouteRuntime {
     await this.ensureFilesystem();
     await this.secureOnboard();
 
-    const apiServer = config.server?.api;
-    const sessionApiUrl = `http://${apiServer?.host ?? "127.0.0.1"}:${apiServer?.port ?? 8787}`;
+    const apiServer = (config as Record<string, unknown>).server as { api?: { host?: string; port?: number } } | undefined;
+    const sessionApiUrl = `http://${apiServer?.api?.host ?? "127.0.0.1"}:${apiServer?.api?.port ?? 8787}`;
 
     return {
       configPath: this.configPath,
@@ -392,7 +533,7 @@ export class MRouteRuntime {
   public async writeConfig(config: MRouteConfig): Promise<void> {
     this.loadedConfig = config;
     await this.ensureFilesystemPathAllowed(this.configPath, undefined, "mRoute runtime config");
-    await writeMRouteConfig(config, this.configPath);
+    await writeMRouteConfig(this.configPath, config);
   }
 
   public async ensureFilesystem(): Promise<void> {

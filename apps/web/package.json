@@ -4,9 +4,38 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "lint": "node --check scripts/build.mjs && node --check scripts/test.mjs && node --check src/app.js",
-    "typecheck": "node --check scripts/build.mjs && node --check scripts/test.mjs && node --check src/app.js",
+    "build": "nuxt build",
+    "dev": "nuxt dev --host 127.0.0.1 --port 4173",
+    "lint": "nuxt typecheck && node scripts/test.mjs",
+    "preview": "nuxt preview --host 127.0.0.1 --port 4173",
+    "typecheck": "node scripts/typecheck-app.mjs",
     "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.19.15",
+    "@vue/language-core": "^3.2.6",
+    "nuxt": "4.4.2",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.2.6"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "@heroicons/vue": "^2.2.0",
+    "@mroute/core": "workspace:*",
+    "@nuxt/ui": "^4.6.0",
+    "@vueuse/core": "^13.1.0",
+    "@vueuse/nuxt": "^13.1.0",
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^12.1.0",
+    "glob": "^10.3.10",
+    "heroicons": "^2.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "motion": "^12.38.0",
+    "mroute": "workspace:*",
+    "reka-ui": "^2.9.2",
+    "tailwindcss": "^4.2.2"
   }
 }

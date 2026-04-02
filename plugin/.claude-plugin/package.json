@@ -1,0 +1,17 @@
+{
+  "name": "mroute-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for mRoute",
+  "type": "module",
+  "bin": {
+    "mroute-mcp": "./dist/mcp-server.js"
+  },
+  "scripts": {
+    "build": "tsc mcp-server.ts --outDir dist --module esnext --moduleResolution node --esModuleInterop --target es2022",
+    "start": "node dist/mcp-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.4.0",
+    "mroute": "workspace:*"
+  }
+}

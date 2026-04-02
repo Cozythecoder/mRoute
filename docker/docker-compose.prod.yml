@@ -1,0 +1,144 @@
+# Docker Compose override for server/production deployment
+#
+# Usage:
+#   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Features:
+#   - Production-optimized resource limits
+#   - Bind mounts for persistent logs
+#   - SSL/TLS support via reverse proxy
+#   - Monitoring and alerting
+#   - No source code mounts (immutable containers)
+
+services:
+  api:
+    # Production resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 512M
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+        labels: "service_name,environment"
+    # Bind mount for persistent logs on host
+    volumes:
+      - ${MROUTE_LOG_PATH:-/var/log/mroute}:/app/logs
+    environment:
+      - NODE_ENV=production
+      - MROUTE_LOG_LEVEL=${MROUTE_LOG_LEVEL:-warn}
+      - MROUTE_RATE_LIMIT_ENABLED=true
+    # Use external network if available (for reverse proxy)
+    networks:
+      - mroute
+      - ${MROUTE_EXTERNAL_NETWORK:-mroute}
+
+  web:
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+    # Use external network if behind reverse proxy
+    networks:
+      - mroute
+      - ${MROUTE_EXTERNAL_NETWORK:-mroute}
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      restart_policy:
+        condition: any
+        delay: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+    # Use named volume with driver options for persistence
+    volumes:
+      - type: volume
+        source: redis_data
+        target: /data
+        volume:
+          nocopy: true
+
+  # Prometheus metrics exporter (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: mroute-prometheus
+    profiles:
+      - monitoring
+      - full
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - mroute
+    restart: unless-stopped
+
+  # Grafana dashboards (optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: mroute-grafana
+    profiles:
+      - monitoring
+      - full
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - mroute
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local

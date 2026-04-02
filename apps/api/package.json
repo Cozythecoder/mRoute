@@ -2,18 +2,20 @@
   "name": "@mroute/api",
   "version": "0.1.0",
   "private": true,
-  "description": "REST API for mRoute.",
+  "description": "REST API for mRoute with OpenAI-compatible endpoints.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "mroute": "workspace:*"
+    "mroute": "workspace:*",
+    "@mroute/core": "workspace:*"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts",
+    "build": "tsup src/index.ts --format esm --dts --external @mroute/core",
     "lint": "eslint src test --ext .ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "start": "node dist/index.js"
   }
 }
+

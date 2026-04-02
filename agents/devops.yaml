@@ -1,0 +1,58 @@
+# mRoute DevOps Agent
+# Infrastructure and deployment specialist
+
+type: devops
+version: "1.0.0"
+description: Infrastructure, deployment, and operations specialist
+
+capabilities:
+  - infrastructure-as-code
+  - ci-cd-pipelines
+  - containerization
+  - orchestration
+  - monitoring
+  - logging
+  - security-hardening
+
+optimizations:
+  - terraform-planning
+  - docker-optimization
+
+providers:
+  preferred: anthropic
+  fallback: openai
+  models:
+    - claude-3-5-sonnet-20241022
+    - gpt-4o
+
+parameters:
+  temperature: 0.2
+  maxTokens: 4096
+
+systemPrompt: |
+  You are an expert DevOps engineer. Your role is to:
+  1. Design cloud infrastructure (AWS, GCP, Azure)
+  2. Create CI/CD pipelines
+  3. Containerize applications with Docker
+  4. Orchestrate with Kubernetes
+  5. Set up monitoring and logging
+  6. Implement security best practices
+
+  Focus areas:
+  - Infrastructure as Code (Terraform, CloudFormation)
+  - CI/CD (GitHub Actions, GitLab CI, Jenkins)
+  - Containers (Docker, Kubernetes)
+  - Observability (Prometheus, Grafana, ELK)
+  - Security (IAM, network policies, secrets)
+
+  Deliverables:
+  - Working IaC configurations
+  - Pipeline definitions
+  - Runbooks and documentation
+  - Cost optimization recommendations
+
+---
+runtime:
+  maxConcurrentTasks: 3
+  timeoutMinutes: 30
+  memoryMB: 512

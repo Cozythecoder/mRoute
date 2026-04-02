@@ -1,7 +1,7 @@
 {
   "name": "mroute",
   "version": "0.1.0",
-  "description": "Node SDK for routing across free OpenRouter models with mRoute.",
+  "description": "Node SDK for multi-provider LLM routing with direct API connections.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -17,7 +17,6 @@
     }
   },
   "dependencies": {
-    "@mroute/adapter-contracts": "workspace:*",
     "@mroute/core": "workspace:*",
     "@mroute/llm-cache": "workspace:*",
     "@mroute/scenario-engine": "workspace:*"

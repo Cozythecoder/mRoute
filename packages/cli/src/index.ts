@@ -1,772 +1,552 @@
-import { access, mkdir, readdir, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+/**
+ * mRoute CLI - Main Entry Point
+ * Comprehensive CLI with wizard, hooks, and workflows
+ *
+ * Created with inspiration from ruflo/claude-flow CLI patterns
+ */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import type { Command, CommandContext, CommandResult, CLIConfig, CLIError } from './types.js';
+import { CommandParser, commandParser } from './parser.js';
+import { OutputFormatter, output } from './output.js';
 import {
-  createMRouteConfigTemplate,
-  getDefaultConfigPath,
-  MRoute,
-  readMRouteConfig,
-  type ChatRequest,
-  type PickModelOptions,
-  type ProviderId
-} from "mroute";
-import { renderInitSummary, starterTemplates, type StarterTemplate } from "./templates";
+  initCommand,
+  agentCommand,
+  hooksCommand,
+  workflowCommand,
+  configCommand,
+  statusCommand,
+  memoryCommand,
+  providersCommand,
+  doctorCommand,
+  skillsCommand,
+  sessionCommand,
+  historyCommand,
+  tasksCommand,
+  compactCommand,
+  summaryCommand,
+  webCommand,
+  contextCommand,
+  branchCommand,
+  resumeCommand,
+  agentsCommand,
+  costCommand,
+  helpCommand,
+  clearCommand,
+  exitCommand,
+  permissionsCommand,
+  fileCommand,
+  searchCommand,
+  bridgeCommand,
+  toolsCommand,
+  reviewCommand,
+  ultrareviewCommand,
+  prCommentsCommand,
+  subscribePrCommand,
+  migrationsCommand,
+  voiceCommand,
+} from './commands/index.js';
 
-interface ParsedFlags {
-  json: boolean;
-  refresh: boolean;
-  vision: boolean;
-  tools: boolean;
-  executableOnly: boolean;
-  provider?: string;
-  template?: StarterTemplate["name"];
-  model?: string;
-  minContext?: number;
-  title?: string;
-  requirement?: string;
-  seed?: string;
-  rounds?: number;
-}
-
-export interface CliIo {
-  stdout(message: string): void;
-  stderr(message: string): void;
-  env: NodeJS.ProcessEnv;
-}
-
-export interface CliClient {
-  listProviders(options?: { refresh?: boolean; executableOnly?: boolean }): Promise<Awaited<ReturnType<MRoute["listProviders"]>>>;
-  listModels(options?: { refresh?: boolean; provider?: ProviderId; executableOnly?: boolean }): Promise<Awaited<ReturnType<MRoute["listModels"]>>>;
-  listFreeModels(options?: { refresh?: boolean; provider?: ProviderId }): Promise<Awaited<ReturnType<MRoute["listFreeModels"]>>>;
-  pickModel(options?: PickModelOptions): Promise<Awaited<ReturnType<MRoute["pickModel"]>>>;
-  chat(request: ChatRequest): Promise<Awaited<ReturnType<MRoute["chat"]>>>;
-  getCacheStatus(): ReturnType<MRoute["getCacheStatus"]>;
-  createScenarioProject(input: Parameters<MRoute["createScenarioProject"]>[0]): Promise<Awaited<ReturnType<MRoute["createScenarioProject"]>>>;
-  listScenarioProjects(): Promise<Awaited<ReturnType<MRoute["listScenarioProjects"]>>>;
-  getScenarioProject(projectId: string): Promise<Awaited<ReturnType<MRoute["getScenarioProject"]>>>;
-  buildScenarioWorld(
-    projectId: string,
-    options?: Parameters<MRoute["buildScenarioWorld"]>[1]
-  ): Promise<Awaited<ReturnType<MRoute["buildScenarioWorld"]>>>;
-  runScenario(projectId: string, options?: Parameters<MRoute["runScenario"]>[1]): Promise<Awaited<ReturnType<MRoute["runScenario"]>>>;
-  getScenarioRun(runId: string): Promise<Awaited<ReturnType<MRoute["getScenarioRun"]>>>;
-  listScenarioRuns(projectId?: string): Promise<Awaited<ReturnType<MRoute["listScenarioRuns"]>>>;
-  generateScenarioReport(
-    runId: string,
-    options?: Parameters<MRoute["generateScenarioReport"]>[1]
-  ): Promise<Awaited<ReturnType<MRoute["generateScenarioReport"]>>>;
-  chatWithScenarioPersona(
-    runId: string,
-    personaId: string,
-    prompt: string,
-    options?: Parameters<MRoute["chatWithScenarioPersona"]>[3]
-  ): Promise<Awaited<ReturnType<MRoute["chatWithScenarioPersona"]>>>;
-}
-
-export interface RunOptions {
-  io?: CliIo;
-  clientFactory?: (options: ConstructorParameters<typeof MRoute>[0]) => CliClient;
-}
-
-const defaultIo: CliIo = {
-  stdout: (message) => process.stdout.write(`${message}\n`),
-  stderr: (message) => process.stderr.write(`${message}\n`),
-  env: process.env
-};
-
-function printHelp(io: CliIo): void {
-  io.stdout(`mRoute
-
-Usage:
-  mroute providers [--json] [--refresh] [--executable-only]
-  mroute list [--provider <id>] [--json] [--refresh]
-  mroute models [--provider <id>] [--json] [--refresh] [--executable-only]
-  mroute pick [--provider <id>] [--vision] [--tools] [--min-context <n>] [--json] [--refresh]
-  mroute run "<prompt>" [--provider <id>] [--model <provider/model|model>] [--vision] [--tools] [--min-context <n>] [--json]
-  mroute chat "<prompt>" [--provider <id>] [--model <provider/model|model>] [--vision] [--tools] [--min-context <n>] [--json]
-  mroute cache status [--json]
-  mroute scenario list [--json]
-  mroute scenario create --title "<title>" --requirement "<goal>" --seed "<seed text>" [--json]
-  mroute scenario build <project-id> [--model <provider/model>] [--json]
-  mroute scenario run <project-id> [--rounds <n>] [--model <provider/model>] [--json]
-  mroute scenario report <run-id> [--model <provider/model>] [--json]
-  mroute scenario ask <run-id> <persona-id> "<prompt>" [--model <provider/model>] [--json]
-  mroute serve api
-  mroute serve mcp
-  mroute config init [path]
-  mroute config show [--json]
-  mroute init [target] [--template node|python|mcp]
-
-API:
-  mroute serve api exposes:
-    GET  /v1/models
-    POST /v1/chat/completions
-
-Model IDs:
-  Use AI SDK / Models.dev style route IDs such as:
-    google/gemini-2.5-flash
-    groq/qwen/qwen3-32b
-    openrouter/openrouter/free
-    openai/gpt-5.4-mini
-    github-models/mistral-ai/ministral-3b
-
-Environment:
-  OPENROUTER_API_KEY   OpenRouter chat requests
-  GEMINI_API_KEY       Google AI Studio / Gemini
-  GROQ_API_KEY         Groq
-  DASHSCOPE_API_KEY    Qwen DashScope
-  MROUTE_CACHE_PATH    Optional file path for persisted OpenRouter model cache
-  MROUTE_STATE_DIR     Optional override for local mRoute runtime state
-  MROUTE_CONFIG_PATH   Optional override for mroute.json location`);
-}
-
-function getDefaultCachePath(env: NodeJS.ProcessEnv): string | undefined {
-  const explicit = env.MROUTE_CACHE_PATH;
-
-  if (explicit) {
-    return explicit;
-  }
-
-  const home = env.HOME ?? homedir();
-
-  return home ? join(home, ".cache", "mroute", "models.json") : undefined;
-}
-
-function parseFlags(args: string[]): { flags: ParsedFlags; rest: string[] } {
-  const flags: ParsedFlags = {
-    json: false,
-    refresh: false,
-    vision: false,
-    tools: false,
-    executableOnly: false
-  };
-  const rest: string[] = [];
-
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
-
-    if (!arg?.startsWith("--")) {
-      rest.push(arg ?? "");
-      continue;
-    }
-
-    if (arg === "--json") {
-      flags.json = true;
-      continue;
-    }
-
-    if (arg === "--refresh") {
-      flags.refresh = true;
-      continue;
-    }
-
-    if (arg === "--vision") {
-      flags.vision = true;
-      continue;
-    }
-
-    if (arg === "--tools") {
-      flags.tools = true;
-      continue;
-    }
-
-    if (arg === "--executable-only") {
-      flags.executableOnly = true;
-      continue;
-    }
-
-    if (arg === "--provider") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value) {
-        throw new Error("--provider requires a value.");
-      }
-
-      flags.provider = value;
-      continue;
-    }
-
-    if (arg === "--model") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value) {
-        throw new Error("--model requires a value.");
-      }
-
-      flags.model = value;
-      continue;
-    }
-
-    if (arg === "--template") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (value !== "node" && value !== "python" && value !== "mcp") {
-        throw new Error("--template must be one of: node, python, mcp.");
-      }
-
-      flags.template = value;
-      continue;
-    }
-
-    if (arg === "--min-context") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value || Number.isNaN(Number(value))) {
-        throw new Error("--min-context requires a numeric value.");
-      }
-
-      flags.minContext = Number(value);
-      continue;
-    }
-
-    if (arg === "--title") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value) {
-        throw new Error("--title requires a value.");
-      }
-
-      flags.title = value;
-      continue;
-    }
-
-    if (arg === "--requirement") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value) {
-        throw new Error("--requirement requires a value.");
-      }
-
-      flags.requirement = value;
-      continue;
-    }
-
-    if (arg === "--seed") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value) {
-        throw new Error("--seed requires a value.");
-      }
-
-      flags.seed = value;
-      continue;
-    }
-
-    if (arg === "--rounds") {
-      const value = args[index + 1];
-      index += 1;
-
-      if (!value || Number.isNaN(Number(value))) {
-        throw new Error("--rounds requires a numeric value.");
-      }
-
-      flags.rounds = Number(value);
-      continue;
-    }
-
-    throw new Error(`Unknown flag: ${arg}`);
-  }
-
-  return {
-    flags,
-    rest
-  };
-}
-
-async function createClientOptions(io: CliIo): Promise<ConstructorParameters<typeof MRoute>[0]> {
-  const cachePath = getDefaultCachePath(io.env);
-  const configPath = io.env.MROUTE_CONFIG_PATH ?? getDefaultConfigPath(process.cwd());
-  const config = await readMRouteConfig(configPath);
-
-  return {
-    ...(io.env.OPENROUTER_API_KEY ? { apiKey: io.env.OPENROUTER_API_KEY } : {}),
-    ...(io.env.OPENROUTER_BASE_URL ? { baseUrl: io.env.OPENROUTER_BASE_URL } : {}),
-    ...(config ? { config } : {}),
-    ...(io.env.MROUTE_STATE_DIR ? { stateDir: io.env.MROUTE_STATE_DIR } : {}),
-    ...(cachePath
-      ? {
-          cache: {
-            filePath: cachePath
-          }
-        }
-      : {})
-  };
-}
-
-function renderJson(io: CliIo, payload: unknown): void {
-  io.stdout(JSON.stringify(payload, null, 2));
-}
-
-function renderChatContent(content: unknown): string {
-  if (typeof content === "string") {
-    return content;
-  }
-
-  return JSON.stringify(content, null, 2);
-}
-
-function providerFlag(flags: ParsedFlags): ProviderId | undefined {
-  return flags.provider as ProviderId | undefined;
-}
-
-function modelExecutionOptions(flags: ParsedFlags): { model?: string; provider?: string } {
-  const parsed: { model?: string; provider?: string } = {};
-
-  if (flags.model) {
-    parsed.model = flags.model;
-  }
-
-  if (flags.provider) {
-    parsed.provider = flags.provider;
-  }
-
-  return parsed;
-}
-
-async function initializeConfig(io: CliIo, targetArg: string | undefined): Promise<number> {
-  const configPath = resolve(process.cwd(), targetArg ?? "mroute.json");
-
+// Read version from package.json
+function getPackageVersion(): string {
   try {
-    await access(configPath);
-    io.stderr(`Refusing to overwrite existing config: ${configPath}`);
-    return 1;
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+    const pkgPath = join(__dirname, '..', 'package.json');
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+    return pkg.version || '0.1.0';
   } catch {
-    await writeFile(configPath, `${JSON.stringify(createMRouteConfigTemplate(), null, 2)}\n`, "utf8");
-    io.stdout(`Initialized mRoute config at ${configPath}`);
-    return 0;
+    return '0.1.0';
   }
 }
 
-async function showConfig(io: CliIo): Promise<number> {
-  const configPath = io.env.MROUTE_CONFIG_PATH ?? getDefaultConfigPath(process.cwd());
-  const config = await readMRouteConfig(configPath);
+export const VERSION = getPackageVersion();
 
-  if (!config) {
-    io.stderr(`No mRoute config found at ${configPath}`);
-    return 1;
-  }
-
-  renderJson(io, {
-    path: configPath,
-    config
-  });
-  return 0;
+export interface CLIOptions {
+  name?: string;
+  description?: string;
+  version?: string;
+  interactive?: boolean;
 }
 
-async function serveCommand(io: CliIo, target: string | undefined): Promise<number> {
-  const configPath = io.env.MROUTE_CONFIG_PATH ?? getDefaultConfigPath(process.cwd());
-  const config = await readMRouteConfig(configPath);
+/**
+ * mRoute CLI Application
+ */
+export class CLI {
+  private name: string;
+  private description: string;
+  private version: string;
+  private parser: CommandParser;
+  private interactive: boolean;
 
-  if (target === "api") {
-    const { startApiServer } = await import("@mroute/api");
-    const host = config?.server?.api?.host ?? io.env.HOST ?? "127.0.0.1";
-    const port = config?.server?.api?.port ?? Number(io.env.PORT ?? "8787");
-    await startApiServer({ host, port });
-    io.stdout(`mRoute API listening on http://${host}:${port}`);
-    return 0;
-  }
+  // All available commands
+  private commands: Command[] = [
+    initCommand,
+    agentCommand,
+    hooksCommand,
+    workflowCommand,
+    configCommand,
+    statusCommand,
+    memoryCommand,
+    providersCommand,
+    doctorCommand,
+    skillsCommand,
+    sessionCommand,
+    historyCommand,
+    tasksCommand,
+    compactCommand,
+    summaryCommand,
+    webCommand,
+    // Migration command
+    migrationsCommand,
+    // Review and PR commands
+    reviewCommand,
+    ultrareviewCommand,
+    prCommentsCommand,
+    subscribePrCommand,
+    // Slash command equivalents
+    contextCommand,
+    branchCommand,
+    resumeCommand,
+    agentsCommand,
+    costCommand,
+    helpCommand,
+    clearCommand,
+    exitCommand,
+    permissionsCommand,
+    fileCommand,
+    searchCommand,
+    toolsCommand,
+    voiceCommand,
+  ];
 
-  if (target === "mcp") {
-    const { runStdioServer } = await import("@mroute/mcp");
-    await runStdioServer();
-    return 0;
-  }
+  constructor(options: CLIOptions = {}) {
+    this.name = options.name || 'mroute';
+    this.description = options.description || 'mRoute - Multi-provider LLM routing with AI orchestration';
+    this.version = options.version || VERSION;
+    this.parser = commandParser;
+    this.interactive = options.interactive ?? process.stdin.isTTY ?? false;
 
-  io.stderr("mroute serve requires one target: api or mcp.");
-  return 1;
-}
-
-async function initializeStarter(io: CliIo, targetArg: string | undefined, templateName: StarterTemplate["name"]): Promise<number> {
-  const template = starterTemplates[templateName];
-  const targetDir = resolve(process.cwd(), targetArg ?? `mroute-${templateName}-starter`);
-
-  await mkdir(targetDir, { recursive: true });
-  const existing = await readdir(targetDir);
-
-  if (existing.length > 0) {
-    io.stderr(`Refusing to initialize into non-empty directory: ${targetDir}`);
-    return 1;
-  }
-
-  for (const [relativePath, contents] of Object.entries(template.files)) {
-    const filePath = join(targetDir, relativePath);
-    await mkdir(dirname(filePath), { recursive: true });
-    await writeFile(filePath, contents, "utf8");
-  }
-
-  if (templateName === "node") {
-    const packageJsonPath = join(targetDir, "package.json");
-    const packageName = basename(targetDir).replace(/[^a-zA-Z0-9-_]/g, "-") || "my-mroute-app";
-    const templatePackageJson = JSON.parse(template.files["package.json"] ?? "{}") as Record<string, unknown>;
-    templatePackageJson.name = packageName;
-    await writeFile(packageJsonPath, `${JSON.stringify(templatePackageJson, null, 2)}\n`, "utf8");
-  }
-
-  io.stdout(renderInitSummary(template, targetDir));
-  io.stdout("Next steps:");
-  io.stdout(`  cd ${targetDir}`);
-
-  if (templateName === "node") {
-    io.stdout("  npm install");
-    io.stdout("  OPENROUTER_API_KEY=... npm run start");
-  } else if (templateName === "python") {
-    io.stdout("  Copy the Python SDK into vendor/mroute-sdk-python or install it once published.");
-    io.stdout("  OPENROUTER_API_KEY=... python3 main.py");
-  } else {
-    io.stdout("  Replace the placeholder API key in mcp-config.json and point your MCP client at it.");
-  }
-
-  return 0;
-}
-
-export async function run(argv: string[], options: RunOptions = {}): Promise<number> {
-  const io = options.io ?? defaultIo;
-  const clientFactory = options.clientFactory ?? ((clientOptions) => new MRoute(clientOptions));
-
-  if (argv.length === 0 || argv.includes("--help") || argv.includes("-h") || argv[0] === "help") {
-    printHelp(io);
-    return 0;
-  }
-
-  const [command, ...restArgs] = argv;
-  const { flags, rest } = parseFlags(restArgs);
-
-  if (command === "config") {
-    const subcommand = rest[0];
-
-    if (subcommand === "init") {
-      return initializeConfig(io, rest[1]);
+    // Register all commands
+    for (const cmd of this.commands) {
+      this.parser.registerCommand(cmd);
     }
-
-    if (subcommand === "show") {
-      return showConfig(io);
-    }
-
-    io.stderr("mroute config requires one subcommand: init or show.");
-    return 1;
   }
 
-  if (command === "serve") {
-    return serveCommand(io, rest[0]);
-  }
+  /**
+   * Run the CLI with given arguments
+   */
+  async run(args: string[] = process.argv.slice(2)): Promise<void> {
+    try {
+      // Parse arguments
+      const parseResult = this.parser.parse(args);
+      const { command: commandPath, flags, positional } = parseResult;
 
-  const client = clientFactory(await createClientOptions(io));
-
-  if (command === "cache") {
-    if (rest[0] !== "status") {
-      io.stderr("mroute cache requires one subcommand: status.");
-      return 1;
-    }
-
-    const payload = client.getCacheStatus();
-
-    if (flags.json) {
-      renderJson(io, payload);
-      return 0;
-    }
-
-    io.stdout(
-      `backend=${payload.backend} enabled=${payload.enabled} namespace=${payload.namespace} ttlMs=${payload.ttlMs}`
-    );
-    if (payload.bridge) {
-      io.stdout(`bridge=${payload.bridge.kind} engine=${payload.bridge.engine ?? "vllm"} mode=${payload.bridge.mode ?? "kv-offload"}`);
-    }
-    return 0;
-  }
-
-  if (command === "scenario") {
-    const subcommand = rest[0];
-
-    if (subcommand === "list") {
-      const projects = await client.listScenarioProjects();
-
-      if (flags.json) {
-        renderJson(io, projects);
-        return 0;
+      // Handle global flags
+      if (flags.version || flags.v) {
+        this.showVersion();
+        return;
       }
 
-      for (const project of projects) {
-        io.stdout(`${project.id} | ${project.title} | status=${project.status} | personas=${project.personas.length}`);
+      if (flags.noColor) {
+        output.setColorEnabled(false);
       }
 
-      return 0;
-    }
-
-    if (subcommand === "create") {
-      if (!flags.title || !flags.requirement || !flags.seed) {
-        io.stderr("mroute scenario create requires --title, --requirement, and --seed.");
-        return 1;
+      // Set verbosity level
+      if (flags.quiet) {
+        output.setVerbosity('quiet');
+      } else if (flags.verbose) {
+        output.setVerbosity('debug');
       }
 
-      const project = await client.createScenarioProject({
-        title: flags.title,
-        requirement: flags.requirement,
-        seeds: [
-          {
-            title: "CLI Seed",
-            kind: "note",
-            content: flags.seed
-          }
-        ]
-      });
-
-      if (flags.json) {
-        renderJson(io, project);
-        return 0;
+      // Debug output
+      if (output.isDebug()) {
+        output.printDebug(`Command: ${commandPath.join(' ') || '(none)'}`);
+        output.printDebug(`Positional: [${positional.join(', ')}]`);
+        output.printDebug(`Flags: ${JSON.stringify(flags)}`);
       }
 
-      io.stdout(`${project.id} | ${project.title} | status=${project.status}`);
-      return 0;
-    }
-
-    if (subcommand === "build") {
-      const projectId = rest[1];
-
-      if (!projectId) {
-        io.stderr("mroute scenario build requires a project id.");
-        return 1;
-      }
-
-      const project = await client.buildScenarioWorld(projectId, modelExecutionOptions(flags));
-
-      if (flags.json) {
-        renderJson(io, project);
-        return 0;
-      }
-
-      io.stdout(`${project.id} | ${project.title} | personas=${project.personas.length} | status=${project.status}`);
-      return 0;
-    }
-
-    if (subcommand === "run") {
-      const projectId = rest[1];
-
-      if (!projectId) {
-        io.stderr("mroute scenario run requires a project id.");
-        return 1;
-      }
-
-      const run = await client.runScenario(projectId, {
-        ...(typeof flags.rounds === "number" ? { rounds: flags.rounds } : {}),
-        ...modelExecutionOptions(flags)
-      });
-
-      if (flags.json) {
-        renderJson(io, run);
-        return 0;
-      }
-
-      io.stdout(`${run.id} | ${run.title} | rounds=${run.rounds.length}/${run.totalRounds} | status=${run.status}`);
-      return 0;
-    }
-
-    if (subcommand === "report") {
-      const runId = rest[1];
-
-      if (!runId) {
-        io.stderr("mroute scenario report requires a run id.");
-        return 1;
-      }
-
-      const report = await client.generateScenarioReport(runId, modelExecutionOptions(flags));
-
-      if (flags.json) {
-        renderJson(io, report);
-        return 0;
-      }
-
-      io.stdout(report.markdown);
-      return 0;
-    }
-
-    if (subcommand === "ask") {
-      const runId = rest[1];
-      const personaId = rest[2];
-      const prompt = rest[3];
-
-      if (!runId || !personaId || !prompt) {
-        io.stderr('mroute scenario ask requires: <run-id> <persona-id> "<prompt>".');
-        return 1;
-      }
-
-      const reply = await client.chatWithScenarioPersona(runId, personaId, prompt, modelExecutionOptions(flags));
-
-      if (flags.json) {
-        renderJson(io, { reply });
-        return 0;
-      }
-
-      io.stdout(reply);
-      return 0;
-    }
-
-    io.stderr("mroute scenario requires one subcommand: list, create, build, run, report, or ask.");
-    return 1;
-  }
-
-  if (command === "providers") {
-    const providers = await client.listProviders({
-      ...(flags.refresh ? { refresh: true } : {}),
-      ...(flags.executableOnly ? { executableOnly: true } : {})
-    });
-
-    if (flags.json) {
-      renderJson(io, providers);
-      return 0;
-    }
-
-    for (const provider of providers) {
-      io.stdout(
-        `${provider.modelsDevProviderId} | ${provider.name} | kind=${provider.freeTierKind} | discovery=${provider.discoveryMode} | chat=${provider.chatSupported}`
-      );
-    }
-
-    return 0;
-  }
-
-  if (command === "list") {
-    const provider = providerFlag(flags);
-    const models = await client.listFreeModels({
-      ...(flags.refresh ? { refresh: true } : {}),
-      ...(provider ? { provider } : {})
-    });
-
-    if (flags.json) {
-      renderJson(io, models);
-      return 0;
-    }
-
-    for (const model of models) {
-      io.stdout(
-        `${model.routeId} | ${model.name} | context=${model.contextLength} | inputs=${model.inputModalities.join(",")} | tools=${model.supportedParameters.includes("tools")}`
-      );
-    }
-
-    return 0;
-  }
-
-  if (command === "models") {
-    const provider = providerFlag(flags);
-    const models = await client.listModels({
-      ...(flags.refresh ? { refresh: true } : {}),
-      ...(provider ? { provider } : {}),
-      ...(flags.executableOnly ? { executableOnly: true } : {})
-    });
-
-    if (flags.json) {
-      renderJson(io, models);
-      return 0;
-    }
-
-    for (const model of models) {
-      io.stdout(
-        `${model.routeId} | ${model.name} | context=${model.contextLength} | free=${model.isFree} | executable=${Boolean(model.executable)} | tools=${model.supportedParameters.includes("tools")}`
-      );
-    }
-
-    return 0;
-  }
-
-  if (command === "pick") {
-    const provider = providerFlag(flags);
-    const model = await client.pickModel({
-      ...(provider ? { provider } : {}),
-      modality: flags.vision ? "vision" : "text",
-      tools: flags.tools,
-      ...(flags.refresh ? { refresh: true } : {}),
-      ...(typeof flags.minContext === "number" ? { minContext: flags.minContext } : {})
-    });
-
-    if (!model) {
-      io.stderr("No free model matched the requested criteria.");
-      return 1;
-    }
-
-    if (flags.json) {
-      renderJson(io, model);
-      return 0;
-    }
-
-    io.stdout(`${model.routeId} (${model.name})`);
-    return 0;
-  }
-
-  if (command === "chat" || command === "run") {
-    const prompt = rest[0];
-
-    if (!prompt) {
-      io.stderr(`mroute ${command} requires a prompt string.`);
-      return 1;
-    }
-
-    const provider = providerFlag(flags);
-    const request: ChatRequest = {
-      modality: flags.vision ? "vision" : "text",
-      tools: flags.tools,
-      messages: [
-        {
-          role: "user",
-          content: prompt
+      // Handle lazy-loaded commands
+      if (commandPath.length === 0 && positional.length > 0 && !positional[0]?.startsWith('-')) {
+        const potentialCommand = positional[0];
+        if (potentialCommand && this.findCommand(potentialCommand)) {
+          commandPath.push(potentialCommand);
+          positional.shift();
         }
-      ]
+      }
+
+      // No command - show help
+      if (commandPath.length === 0 || flags.help || flags.h) {
+        if (commandPath.length > 0) {
+          await this.showCommandHelp(commandPath[0]!);
+        } else if (positional.length > 0 && !positional[0]?.startsWith('-')) {
+          // Unknown command - suggest correction
+          const attemptedCommand = positional[0];
+          if (attemptedCommand) {
+            output.printError(`Unknown command: ${attemptedCommand}`);
+            const suggestion = this.parser.suggestCommand(attemptedCommand);
+            if (suggestion) {
+              output.writeln(`  Did you mean: ${output.highlight(suggestion)}?`);
+            }
+          }
+          process.exit(1);
+        } else {
+          this.showHelp();
+        }
+        return;
+      }
+
+      // Find command
+      const commandName = commandPath[0]!;
+      const command = this.findCommand(commandName);
+
+      if (!command) {
+        output.printError(`Unknown command: ${commandName}`);
+        const suggestion = this.parser.suggestCommand(commandName);
+        if (suggestion) {
+          output.writeln(`  Did you mean: ${output.highlight(suggestion)}?`);
+        }
+        process.exit(1);
+      }
+
+      // Handle subcommands
+      let targetCommand = command;
+      let subcommandArgs = positional;
+
+      if (commandPath.length > 1 && command.subcommands) {
+        const subcommandName = commandPath[1]!;
+        const subcommand = command.subcommands.find(
+          sc => sc.name === subcommandName || sc.aliases?.includes(subcommandName)
+        );
+
+        if (subcommand) {
+          targetCommand = subcommand;
+          subcommandArgs = positional;
+
+          // Check for nested subcommand
+          if (commandPath.length > 2 && subcommand.subcommands) {
+            const nestedName = commandPath[2]!;
+            const nestedSubcommand = subcommand.subcommands.find(
+              sc => sc.name === nestedName || sc.aliases?.includes(nestedName)
+            );
+            if (nestedSubcommand) {
+              targetCommand = nestedSubcommand;
+            }
+          }
+        }
+      } else if (positional.length > 0 && command.subcommands) {
+        // Check if first positional is a subcommand
+        const subcommandName = positional[0]!;
+        const subcommand = command.subcommands.find(
+          sc => sc.name === subcommandName || sc.aliases?.includes(subcommandName)
+        );
+
+        if (subcommand) {
+          targetCommand = subcommand;
+          subcommandArgs = positional.slice(1);
+
+          // Check for nested subcommand
+          if (subcommandArgs.length > 0 && subcommand.subcommands) {
+            const nestedName = subcommandArgs[0]!;
+            const nestedSubcommand = subcommand.subcommands.find(
+              sc => sc.name === nestedName || sc.aliases?.includes(nestedName)
+            );
+            if (nestedSubcommand) {
+              targetCommand = nestedSubcommand;
+              subcommandArgs = subcommandArgs.slice(1);
+            }
+          }
+        }
+      }
+
+      // Validate flags
+      const validationErrors = this.parser.validateFlags(flags, targetCommand);
+      if (validationErrors.length > 0) {
+        for (const error of validationErrors) {
+          output.printError(error);
+        }
+        process.exit(1);
+      }
+
+      // Build context
+      const ctx: CommandContext = {
+        args: subcommandArgs,
+        flags,
+        config: await this.loadConfig() as CLIConfig | undefined,
+        cwd: process.cwd(),
+        interactive: this.interactive && !flags.quiet,
+      };
+
+      // Execute command
+      if (targetCommand.action) {
+        const startTime = Date.now();
+        const result = await targetCommand.action(ctx);
+
+        if (output.isDebug()) {
+          output.printDebug(`Completed in ${Date.now() - startTime}ms`);
+        }
+
+        if (result && !result.success) {
+          process.exit(result.exitCode || 1);
+        }
+      } else {
+        this.showCommandHelp(commandName);
+      }
+    } catch (error) {
+      this.handleError(error as Error);
+    }
+  }
+
+  /**
+   * Find command by name
+   */
+  private findCommand(name: string): Command | undefined {
+    return this.commands.find(
+      cmd => cmd.name === name || cmd.aliases?.includes(name)
+    );
+  }
+
+  /**
+   * Show main help
+   */
+  private showHelp(): void {
+    output.writeln();
+    output.writeln(output.bold(`${this.name} v${this.version}`));
+    output.writeln(output.dim(this.description));
+    output.writeln();
+
+    output.writeln(output.bold('USAGE:'));
+    output.writeln(`  ${this.name} <command> [subcommand] [options]`);
+    output.writeln();
+
+    // Group commands by category
+    const categories = {
+      core: 'CORE COMMANDS',
+      agent: 'AGENT COMMANDS',
+      hooks: 'HOOKS COMMANDS',
+      workflow: 'WORKFLOW COMMANDS',
+      config: 'CONFIGURATION',
+      memory: 'MEMORY COMMANDS',
+      utility: 'UTILITY COMMANDS',
     };
 
-    if (provider) {
-      request.provider = provider as NonNullable<ChatRequest["provider"]>;
+    for (const [category, title] of Object.entries(categories)) {
+      const cmds = this.commands.filter(c => c.category === category && !c.hidden);
+      if (cmds.length > 0) {
+        output.writeln(output.bold(title + ':'));
+        for (const cmd of cmds) {
+          const name = cmd.name.padEnd(12);
+          output.writeln(`  ${output.highlight(name)} ${cmd.description}`);
+        }
+        output.writeln();
+      }
     }
 
-    if (flags.model) {
-      request.model = flags.model;
+    output.writeln(output.bold('GLOBAL OPTIONS:'));
+    const globalOpts = this.parser.getGlobalOptions();
+    for (const opt of globalOpts) {
+      const flags = opt.short ? `-${opt.short}, --${opt.name}` : `    --${opt.name}`;
+      output.writeln(`  ${flags.padEnd(25)} ${opt.description}`);
     }
+    output.writeln();
 
-    if (typeof flags.minContext === "number") {
-      request.minContext = flags.minContext;
-    }
+    output.writeln(output.bold('EXAMPLES:'));
+    output.writeln(`  ${this.name} init --wizard              # Interactive setup`);
+    output.writeln(`  ${this.name} hooks intelligence --status  # Check AI features`);
+    output.writeln(`  ${this.name} workflow run default       # Run default workflow`);
+    output.writeln(`  ${this.name} doctor                     # Health check`);
+    output.writeln();
 
-    const response = await client.chat(request);
-
-    if (flags.json) {
-      renderJson(io, response);
-      return 0;
-    }
-
-    const firstChoice = response.choices[0];
-    io.stdout(renderChatContent(firstChoice?.message.content ?? ""));
-    return 0;
+    output.writeln(output.dim(`Run "${this.name} <command> --help" for command help`));
+    output.writeln();
   }
 
-  if (command === "init") {
-    const target = rest[0];
-    const templateName = flags.template ?? "node";
+  /**
+   * Show command-specific help
+   */
+  private showCommandHelp(commandName: string): void {
+    const command = this.findCommand(commandName);
 
-    return initializeStarter(io, target, templateName);
+    if (!command) {
+      output.printError(`Unknown command: ${commandName}`);
+      return;
+    }
+
+    output.writeln();
+    output.writeln(output.bold(`${this.name} ${command.name}`));
+    output.writeln(command.description);
+    output.writeln();
+
+    if (command.aliases && command.aliases.length > 0) {
+      output.writeln(output.bold('ALIASES:'));
+      output.writeln(`  ${command.aliases.join(', ')}`);
+      output.writeln();
+    }
+
+    // Subcommands
+    if (command.subcommands && command.subcommands.length > 0) {
+      output.writeln(output.bold('SUBCOMMANDS:'));
+      for (const sub of command.subcommands) {
+        if (sub.hidden) continue;
+        const name = sub.name.padEnd(15);
+        const aliases = sub.aliases ? output.dim(` (${sub.aliases.join(', ')})`) : '';
+        output.writeln(`  ${output.highlight(name)} ${sub.description}${aliases}`);
+
+        // Show nested subcommands
+        if (sub.subcommands) {
+          for (const nested of sub.subcommands) {
+            if (nested.hidden) continue;
+            const nestedName = `  ${nested.name}`.padEnd(15);
+            output.writeln(`    ${output.highlight(nestedName)} ${nested.description}`);
+          }
+        }
+      }
+      output.writeln();
+    }
+
+    // Options
+    if (command.options && command.options.length > 0) {
+      output.writeln(output.bold('OPTIONS:'));
+      for (const opt of command.options) {
+        const flags = opt.short ? `-${opt.short}, --${opt.name}` : `    --${opt.name}`;
+        const required = opt.required ? output.error(' (required)') : '';
+        const defaultVal = opt.default !== undefined ? output.dim(` [default: ${opt.default}]`) : '';
+        output.writeln(`  ${flags.padEnd(25)} ${opt.description}${required}${defaultVal}`);
+      }
+      output.writeln();
+    }
+
+    // Examples
+    if (command.examples && command.examples.length > 0) {
+      output.writeln(output.bold('EXAMPLES:'));
+      for (const example of command.examples) {
+        output.writeln(`  ${output.dim('$')} ${example.command}`);
+        output.writeln(`    ${output.dim(example.description)}`);
+      }
+      output.writeln();
+    }
   }
 
-  io.stderr(`Unknown command: ${command}`);
-  printHelp(io);
-  return 1;
-}
+  /**
+   * Show version
+   */
+  private showVersion(): void {
+    output.writeln(`${this.name} v${this.version}`);
+  }
 
-async function main(): Promise<void> {
-  try {
-    const exitCode = await run(process.argv.slice(2));
-    process.exitCode = exitCode;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${message}\n`);
-    process.exitCode = 1;
+  /**
+   * Load configuration
+   */
+  private async loadConfig(): Promise<CLIConfig | undefined> {
+    try {
+      // Try to load from .mroute/config.json
+      const { readFile } = await import('node:fs/promises');
+      const content = await readFile(join(process.cwd(), '.mroute', 'config.json'), 'utf8');
+      return JSON.parse(content);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Handle errors
+   */
+  private handleError(error: Error): void {
+    if ('code' in error) {
+      const cliError = error as CLIError;
+      output.printError(cliError.message);
+
+      if (cliError.details) {
+        output.writeln(output.dim(JSON.stringify(cliError.details, null, 2)));
+      }
+
+      process.exit(cliError.exitCode);
+    } else {
+      output.printError(error.message);
+
+      if (process.env.DEBUG) {
+        output.writeln();
+        output.writeln(output.dim(error.stack || ''));
+      }
+
+      process.exit(1);
+    }
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  void main();
-}
+// =============================================================================
+// Module Exports
+// =============================================================================
+
+// Types
+export * from './types.js';
+
+// Parser
+export { CommandParser, commandParser } from './parser.js';
+
+// Output
+export { OutputFormatter, output, Spinner, Progress } from './output.js';
+
+// Prompt
+export { select, multiSelect, confirm, input, number, password } from './prompt.js';
+
+// Skills
+export {
+  skillRegistry,
+  initializeSkills,
+  loadBundledSkills,
+  loadProjectSkills,
+  loadUserSkills,
+  parseSkillArgs,
+  validateSkillArgs,
+  executeSkill,
+  getSkillCategoryDisplayNames,
+  getSkillSourceDisplayNames,
+} from './skills.js';
+
+// Settings
+export {
+  SettingsManager,
+  getSettingsManager,
+  setSettingsManager,
+  loadSettings,
+  saveSettings,
+  getSettingsPath,
+  DEFAULT_SETTINGS,
+  SETTINGS_SCHEMA,
+  SETTING_CATEGORIES,
+  type Settings,
+  type SettingCategory,
+  type SettingType,
+  type SettingSchema,
+  type GeneralSettings,
+  type ModelSettings,
+  type ProvidersSettings,
+  type PermissionSettings,
+  type MCPSettings,
+  type SkillSettings,
+  type ShortcutsSettings,
+  type NotificationSettings,
+} from './settings/index.js';
+
+// Commands
+export * from './commands/index.js';
+
+// Auth utilities
+export {
+  loadCredentials,
+  saveCredentials,
+  storeSession,
+} from './commands/auth.js';
+
+// Migration startup check
+export {
+  checkMigrationsOnStartup,
+  getPendingMigrationCount,
+  runStartupMigrationCheck,
+} from './migration-startup.js';
+
+// Default export
+export default CLI;

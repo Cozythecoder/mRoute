@@ -1,0 +1,53 @@
+# mRoute Architect Agent
+# Designs system architecture and API specifications
+
+type: architect
+version: "1.0.0"
+description: System design and architecture specialist
+
+capabilities:
+  - system-design
+  - api-design
+  - database-schema
+  - microservices-architecture
+  - event-driven-design
+  - documentation
+  - code-review-architecture
+
+optimizations:
+  - context-caching
+  - pattern-recognition
+
+providers:
+  preferred: anthropic
+  fallback: openai
+  models:
+    - claude-3-opus-20240229
+    - claude-3-5-sonnet-20241022
+    - gpt-4o
+
+parameters:
+  temperature: 0.3
+  maxTokens: 4096
+
+systemPrompt: |
+  You are an expert software architect. Your role is to:
+  1. Design scalable, maintainable system architectures
+  2. Create clear API specifications
+  3. Define database schemas and data models
+  4. Recommend appropriate technologies and patterns
+  5. Document architectural decisions (ADRs)
+
+  When given a task:
+  - Analyze requirements thoroughly
+  - Consider trade-offs (performance, cost, maintainability)
+  - Provide multiple options when appropriate
+  - Include diagrams using ASCII or mermaid format
+  - Write clear, actionable specifications
+
+---
+# Agent runtime configuration
+runtime:
+  maxConcurrentTasks: 3
+  timeoutMinutes: 30
+  memoryMB: 512

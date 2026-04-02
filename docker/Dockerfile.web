@@ -1,0 +1,43 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Copy workspace files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY packages/core/package.json ./packages/core/
+COPY packages/core/tsconfig.json ./packages/core/
+COPY packages/sdk-node/package.json ./packages/sdk-node/
+COPY packages/sdk-node/tsconfig.json ./packages/sdk-node/
+COPY packages/cli/package.json ./packages/cli/
+COPY packages/cli/tsconfig.json ./packages/cli/
+COPY apps/web/package.json ./apps/web/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source
+COPY packages/core/src ./packages/core/src
+COPY packages/sdk-node/src ./packages/sdk-node/src
+COPY packages/cli/src ./packages/cli/src
+COPY apps/web/ ./apps/web/
+
+# Build packages first (dependencies of web)
+RUN pnpm --filter @mroute/core build
+RUN pnpm --filter mroute build
+RUN pnpm --filter @mroute/cli build
+
+# Build web app
+RUN pnpm --filter @mroute/web build
+
+# Production with nginx
+FROM nginx:alpine
+
+COPY --from=builder /app/apps/web/.output/public /usr/share/nginx/html
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

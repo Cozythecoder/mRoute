@@ -1,3 +1,8 @@
+/**
+ * Starter templates for mRoute CLI
+ * Updated with new provider architecture (no OpenRouter)
+ */
+
 export interface StarterTemplate {
   name: "node" | "python" | "mcp";
   description: string;
@@ -11,7 +16,7 @@ function packageJson(contents: Record<string, unknown>): string {
 export const starterTemplates: Record<StarterTemplate["name"], StarterTemplate> = {
   node: {
     name: "node",
-    description: "Node starter using the mRoute SDK",
+    description: "Node starter using the mRoute SDK with direct provider connections",
     files: {
       "package.json": packageJson({
         name: "my-mroute-app",
@@ -24,21 +29,30 @@ export const starterTemplates: Record<StarterTemplate["name"], StarterTemplate> 
           mroute: "^0.1.0"
         }
       }),
-      ".env.example": "OPENROUTER_API_KEY=sk-or-v1-your-key-here\n",
+      ".env.example": `ANTHROPIC_API_KEY=sk-ant-api03-your-key-here
+OPENAI_API_KEY=sk-proj-your-key-here
+OLLAMA_BASE_URL=http://localhost:11434
+MROUTE_DEFAULT_PROVIDER=anthropic
+MROUTE_LOAD_BALANCING=priority
+`,
       "index.mjs": `import { MRoute } from "mroute";
 
-const client = new MRoute({
-  apiKey: process.env.OPENROUTER_API_KEY
-});
+// Initialize with environment variables
+const client = new MRoute();
+await client.initialize();
 
-const freeModels = await client.listFreeModels({ refresh: true });
-const picked = await client.pickModel({
-  modality: "text",
-  tools: true,
-  minContext: 32000,
-  refresh: true
-});
+// List available providers
+const providers = client.listProviders();
+console.log("Available providers:", providers);
+
+// List available models
+const models = await client.listModels();
+console.log("Available models:", models.length);
+
+// Chat with specific model
 const reply = await client.chat({
+  provider: "anthropic",
+  model: "claude-3-5-sonnet-20241022",
   messages: [
     {
       role: "user",
@@ -48,21 +62,35 @@ const reply = await client.chat({
 });
 
 console.log({
-  freeModelCount: freeModels.length,
-  pickedModel: picked?.id,
-  chatModel: reply.model,
-  answer: reply.choices[0]?.message.content
+  model: reply.model,
+  provider: reply.provider,
+  cost: reply.cost?.totalCost,
+  answer: reply.content
 });
 `,
       "README.md": `# mRoute Node Starter
 
-## Run
+## Setup
 
 \`\`\`bash
 npm install
 cp .env.example .env
-OPENROUTER_API_KEY=... npm run start
+# Edit .env with your API keys
 \`\`\`
+
+## Run
+
+\`\`\`bash
+npm run start
+\`\`\`
+
+## Environment Variables
+
+- \`ANTHROPIC_API_KEY\` - For Claude models
+- \`OPENAI_API_KEY\` - For GPT models
+- \`OLLAMA_BASE_URL\` - For local models (optional)
+- \`MROUTE_DEFAULT_PROVIDER\` - Default: \`anthropic\`
+- \`MROUTE_LOAD_BALANCING\` - Strategy: \`priority\`, \`cost-based\`, \`latency-based\`
 `
     }
   },
@@ -74,46 +102,60 @@ OPENROUTER_API_KEY=... npm run start
 name = "my-mroute-app"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["mroute-sdk-python"]
 `,
-      ".env.example": "OPENROUTER_API_KEY=sk-or-v1-your-key-here\n",
+      ".env.example": `ANTHROPIC_API_KEY=sk-ant-api03-your-key-here
+OPENAI_API_KEY=sk-proj-your-key-here
+OLLAMA_BASE_URL=http://localhost:11434
+`,
       "main.py": `from __future__ import annotations
 
 import os
-import sys
-from pathlib import Path
-
-sdk_src = Path(__file__).resolve().parent / "vendor" / "mroute-sdk-python" / "src"
-sys.path.insert(0, str(sdk_src))
-
+import asyncio
 from mroute import MRoute
 
 
-def main() -> None:
-    client = MRoute(api_key=os.getenv("OPENROUTER_API_KEY"))
-    free_models = client.list_free_models(refresh=True)
-    picked = client.pick_model(modality="text", tools=True, min_context=32000, refresh=True)
-    reply = client.chat(messages=[{"role": "user", "content": "Explain why mRoute is useful in one sentence."}])
-    print({
-        "free_model_count": len(free_models),
-        "picked_model": picked["id"] if picked else None,
-        "chat_model": reply["model"],
-        "answer": reply["choices"][0]["message"]["content"],
-    })
+async def main() -> None:
+    # Initialize client
+    client = MRoute()
+    await client.initialize()
+
+    # List providers
+    providers = client.list_providers()
+    print(f"Available providers: {providers}")
+
+    # List models
+    models = await client.list_models()
+    print(f"Available models: {len(models)}")
+
+    # Chat
+    reply = await client.chat(
+        provider="anthropic",
+        model="claude-3-5-sonnet-20241022",
+        messages=[{"role": "user", "content": "Explain why mRoute is useful in one sentence."}]
+    )
+    print(f"Answer: {reply['content']}")
+    cost = reply.get('cost', dict()).get('totalCost', 0)
+    print("Cost: $" + f"{cost:.4f}")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
 `,
       "README.md": `# mRoute Python Starter
 
-Copy the Python SDK from this repo into \`vendor/mroute-sdk-python\` or install it once published.
+## Setup
+
+\`\`\`bash
+pip install mroute-sdk-python
+cp .env.example .env
+# Edit .env with your API keys
+\`\`\`
 
 ## Run
 
 \`\`\`bash
-cp .env.example .env
-OPENROUTER_API_KEY=... python3 main.py
+python3 main.py
 \`\`\`
 `
     }
@@ -129,7 +171,9 @@ OPENROUTER_API_KEY=... python3 main.py
               command: "npx",
               args: ["@mroute/mcp"],
               env: {
-                OPENROUTER_API_KEY: "sk-or-v1-your-key-here"
+                ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}",
+                OPENAI_API_KEY: "${OPENAI_API_KEY}",
+                MROUTE_DEFAULT_PROVIDER: "anthropic"
               }
             }
           }
@@ -139,7 +183,13 @@ OPENROUTER_API_KEY=... python3 main.py
       )}\n`,
       "README.md": `# mRoute MCP Starter
 
-Point your MCP client at \`mcp-config.json\` and replace the placeholder API key before starting the server.
+Point your MCP client at \`mcp-config.json\` and set environment variables before starting the server.
+
+## Environment Variables
+
+- \`ANTHROPIC_API_KEY\` - For Claude models
+- \`OPENAI_API_KEY\` - For GPT models (fallback)
+- \`MROUTE_DEFAULT_PROVIDER\` - Default: \`anthropic\`
 `
     }
   }
@@ -149,6 +199,11 @@ export function renderInitSummary(template: StarterTemplate, targetDir: string):
   return [
     `Initialized mRoute starter in ${targetDir}`,
     `template: ${template.name}`,
-    `description: ${template.description}`
+    `description: ${template.description}`,
+    ``,
+    `Next steps:`,
+    `  1. cp ${targetDir}/.env.example ${targetDir}/.env`,
+    `  2. Edit .env with your API keys`,
+    `  3. See README.md for usage`
   ].join("\n");
 }

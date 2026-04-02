@@ -1,251 +1,478 @@
 # mRoute
 
-mRoute is a free, open-source toolkit for multi-provider routing, local agent runtime state, and scenario workflows across free tiers and executable AI model routes.
+> Multi-provider LLM routing with AI orchestration, swarms, and agent workflows. Direct API connections.
 
-It now supports four complementary surfaces:
+## What is mRoute?
 
-- live OpenRouter free-model discovery
-- full Models.dev catalog import with `provider/model` IDs
-- executable routing for OpenAI-compatible providers plus mRoute's existing free-tier picker
-- local runtime state, scenario lab workflows, and tool-friendly gateway surfaces
+mRoute is a production-grade LLM routing and orchestration platform that connects directly to AI providers (Anthropic, OpenAI, Google, AWS, etc.) without intermediaries. It goes beyond simple routing to provide **intelligent load balancing**, **automatic failover**, **AI agent swarms**, **workflow orchestration**, and a complete developer toolchain.
 
-## What ships in this repo today
+### The Problem with Current Solutions
 
-- `@mroute/core`: OpenRouter discovery, Models.dev import, free-tier provider catalog, normalization, caching, and capability-first model picking
-- `mroute`: Node SDK for routing, approvals, runtime state, chat execution, and scenario workflows
-- `@mroute/cli`: `mroute` CLI for `providers`, `models`, `list`, `pick`, `chat`, `serve`, and scenarios
-- `@mroute/api`: REST API for browser clients, runtime inspection, hosted deployments, and OpenAI-compatible integrations
-- `@mroute/mcp`: MCP server for assistant runtimes, routing, cache, and scenario tools
-- `@mroute/llm-cache`: pluggable cache backends plus Redis and LMCache-aware configuration
-- `@mroute/scenario-engine`: persona generation, simulation, reporting, and persona chat
-- `@mroute/web`: browser workbench for runtime status, discovery, and chat
-- `@mroute/docs`: static docs site for contributors and users
-- `@mroute/sdk-python`: Python SDK package
+| Solution | Limitations |
+|----------|-------------|
+| **LiteLLM** | Good for basic proxying, limited orchestration features |
+| **Direct SDKs** | Single-provider lock-in, no failover, no cost optimization |
+| **LangChain** | Heavy abstraction, complex to productionize |
+| **Cloud Proxies** | Rate limits, dependency on third-party services, no custom routing logic |
 
-## Quick start
+### mRoute's Approach
 
-```bash
-pnpm install
-pnpm build
-pnpm test
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        mRoute Platform                          │
+├─────────────────────────────────────────────────────────────────┤
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐        │
+│  │  Node    │  │   CLI    │  │   API    │  │   Web    │        │
+│  │   SDK    │  │  Tools   │  │  Server  │  │    UI    │        │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘        │
+│       └───────────────┴─────────────┴─────────────┘              │
+│                         │                                       │
+│  ┌──────────────────────┴──────────────────────┐                 │
+│  │        Provider Manager + Swarm             │                 │
+│  │  (Load Balancing · Failover · Circuit)    │                 │
+│  └──────────────────────┬──────────────────────┘                 │
+│         ┌──────────────┼──────────────┐                       │
+│         ▼              ▼              ▼                       │
+│    ┌─────────┐    ┌─────────┐    ┌─────────┐                  │
+│    │Anthropic│    │ OpenAI  │    │ Ollama  │    ...more        │
+│    └─────────┘    └─────────┘    └─────────┘                  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-### Node SDK
+---
 
-```ts
+## Current Features
+
+### Multi-Provider LLM Routing
+
+**Supported Providers:**
+- **Anthropic** (Claude 3.5/3.7 Sonnet, Opus, Haiku)
+- **OpenAI** (GPT-4o, GPT-4, GPT-3.5)
+- **Google** (Gemini Pro, Flash)
+- **AWS Bedrock** (Claude, Llama, Mistral)
+- **Google Vertex AI**
+- **Cohere**
+- **Ollama** (local models)
+- **Custom/OpenAI-compatible endpoints**
+
+**Load Balancing Strategies:**
+- `priority` — Try Anthropic → OpenAI → others (default)
+- `cost-based` — Route to cheapest provider for the request
+- `latency-based` — Route to provider with lowest historical latency
+- `round-robin` — Cycle through available providers
+- `least-loaded` — Pick provider with lowest concurrent load
+
+**Resilience Features:**
+- Circuit breaker pattern (opens after 5 failures, resets after 60s)
+- Automatic failover with cascade retry
+- Per-provider health checks
+- Response caching with TTL
+- Streaming support with fallback
+
+### AI Orchestration & Swarms
+
+**Agent Swarm System:**
+- Deploy multi-agent swarms with configurable topologies (hierarchical, mesh, ring, star)
+- Specialized agent types: researcher, coder, analyst, reviewer, architect, debugger, etc.
+- Auto-scaling based on CPU utilization and task queue
+- Swarm strategies: balanced, specialized, cost-optimized, performance-optimized
+
+**Workflow Engine:**
+- Define multi-step workflows with parallel/sequential execution
+- Git-triggered workflows (push, PR create/merge)
+- Scheduled workflows (cron-like)
+- Webhook and API triggers
+- Retry policies with exponential backoff
+
+### Developer Toolchain
+
+**CLI (`mroute`):**
+```bash
+# Core commands
+mroute init --wizard              # Interactive project setup
+mroute providers                  # List available providers
+mroute models                     # List all models
+mroute chat "Hello"               # Quick chat
+mroute serve api                  # Start API server
+mroute serve mcp                  # Start MCP server
+
+# Agent & swarm commands
+mroute agent start                # Launch AI agent
+mroute swarm create               # Create agent swarm
+mroute swarm deploy               # Deploy to cloud
+mroute do "refactor auth"         # Execute task with agent
+
+# Code intelligence
+mroute review                     # AI code review
+mroute ultrareview                # Deep multi-pass review
+mroute pr-comments                # Fetch PR comments
+mroute subscribe-pr               # Subscribe to PR updates
+
+# Memory & session
+mroute memory save "context"      # Save context
+mroute session create             # Create chat session
+mroute session list               # List sessions
+mroute session export             # Export session
+
+# Workflow & automation
+mroute workflow run default       # Run workflow
+mroute hooks intelligence         # Check AI features
+mroute tasks create               # Create background task
+mroute tasks list                 # List tasks
+
+# Utilities
+mroute web search "query"         # AI-powered web search
+mroute web fetch <url>            # Fetch and summarize
+mroute search "pattern"           # Fuzzy file search
+mroute doctor                     # Health check
+mroute cost                       # Show cost summary
+```
+
+**Node SDK:**
+```typescript
 import { MRoute } from "mroute";
 
-const client = new MRoute({
-  apiKey: process.env.OPENROUTER_API_KEY
-});
+const client = new MRoute();
+await client.initialize();
 
-const models = await client.listFreeModels();
-const runtime = await client.getSecureStatus();
+// Simple chat
 const reply = await client.chat({
-  messages: [{ role: "user", content: "Hello from mRoute" }]
+  provider: "anthropic",
+  model: "claude-3-5-sonnet-20241022",
+  messages: [{ role: "user", content: "Hello!" }]
 });
 
-console.log(models[0]?.id);
-console.log(runtime.mode);
-console.log(reply.choices[0]?.message.content);
+// Streaming
+for await (const event of client.streamChat({ messages })) {
+  if (event.type === "chunk") process.stdout.write(event.content);
+}
+
+// List all models across providers
+const models = await client.listModels();
+// ["anthropic/claude-3-5-sonnet-20241022", "openai/gpt-4o", ...]
+
+// Cost tracking
+console.log(`Cost: $${reply.cost?.totalCost}`);
+console.log(`Tokens: ${reply.usage.totalTokens}`);
 ```
 
-### CLI
-
+**REST API (OpenAI-compatible):**
 ```bash
-mroute config init
-mroute providers
-mroute providers --executable-only
-mroute models --provider google
-mroute models --provider openai
-mroute list
-mroute list --provider groq
-mroute pick --vision --tools
-GEMINI_API_KEY=... mroute run "hello"
-OPENROUTER_API_KEY=... mroute chat "hello"
-GEMINI_API_KEY=... mroute chat "hello" --model google/gemini-2.5-flash
-GROQ_API_KEY=... mroute chat "hello" --model groq/qwen/qwen3-32b
-OPENAI_API_KEY=... mroute chat "hello" --model openai/gpt-5.4-mini
-GITHUB_TOKEN=... mroute chat "hello" --model github-models/mistral-ai/ministral-3b
-mroute serve api
-mroute serve mcp
-mroute init my-app --template node
-npx create-mroute my-app --template node
-MROUTE_STATE_DIR=/tmp/mroute-state mroute scenario create --title "Council" --requirement "Model a budget dispute" --seed "Alice is mayor. Bob runs the port. Carol leads the union."
+# Start server
+mroute serve api  # Default: http://127.0.0.1:8787
+
+# List models (OpenAI format)
+GET /v1/models
+
+# Chat completions (OpenAI format)
+POST /v1/chat/completions
+{ "model": "anthropic/claude-3-5-sonnet", "messages": [...] }
+
+# mRoute-specific endpoints
+GET  /v1/providers           # List configured providers
+POST /v1/chat              # Direct mRoute chat
+POST /v1/sessions          # Create session
+GET  /v1/tasks             # List background tasks
+POST /v1/batch             # Submit batch job
 ```
 
-### Config
+**Additional API Capabilities:**
+- Session management with persistence
+- Task queue with background processing
+- Batch job processing
+- Notification system
+- MCP (Model Context Protocol) support
+- LSP (Language Server Protocol) integration
+- Voice/WebRTC routes
+- Git repository integration
+- Plugin system
 
-`mroute.json` gives the repo a stable default model and provider config surface inspired by tools like OpenCode:
+**Web Dashboard:**
+- Runtime and security status
+- Provider browsing with model discovery
+- Interactive chat interface
+- Scenario/workflow inventory
+- Session management UI
 
-```json
-{
-  "$schema": "https://mroute.dev/config.schema.json",
-  "model": "google/gemini-2.5-flash",
-  "provider": {
-    "google": {
-      "apiKeyEnv": "GEMINI_API_KEY"
-    },
-    "groq": {
-      "apiKeyEnv": "GROQ_API_KEY"
-    }
-  },
-  "server": {
-    "api": {
-      "host": "127.0.0.1",
-      "port": 8787
-    }
-  }
+### Advanced Features
+
+**Circuit Breaker & Resilience:**
+```typescript
+// Automatic failover happens transparently
+try {
+  const response = await client.chat({ messages });
+  // If provider fails, automatically retries with next available
+} catch (error) {
+  // Only thrown when all providers exhausted
 }
 ```
 
-With that in place, `mroute run "hello"` can use the configured default route automatically.
+**Cost Optimization:**
+- Real-time cost tracking per request
+- Cost-based routing to minimize spend
+- Usage analytics and reporting
 
-## Editor And CLI Integrations
+**Caching:**
+- Response caching with configurable TTL
+- Cache key based on message content + parameters
+- Automatic cache invalidation
 
-mRoute now exposes two connection surfaces:
+**Tool System:**
+- Built-in tool registry
+- File tools (read, write, search)
+- Web tools (fetch, search)
+- Interactive tools (prompts, confirmations)
+- Custom tool registration
 
-- OpenAI-compatible HTTP via `mroute serve api`
-- MCP via `mroute serve mcp`
+---
 
-The API surface includes:
+## Quick Start
 
-- `GET /v1/models`
-- `POST /v1/chat/completions`
-
-This is the easiest way to plug mRoute into tools that already know how to talk to OpenAI-compatible backends. `/v1/models` now returns the executable Models.dev-backed catalog, not only the free subset.
-
-### Start the gateway
-
-```bash
-mroute serve api
-curl http://127.0.0.1:8787/v1/models
-```
-
-### VS Code
-
-As of March 25, 2026, VS Code documents custom OpenAI-compatible model support in VS Code Insiders 1.104+ through the language model manager and the `github.copilot.chat.customOAIModels` setting. Point the base URL at `http://127.0.0.1:8787/v1` and choose any mRoute route ID such as `google/gemini-2.5-flash` or `groq/qwen/qwen3-32b`.
-
-### Claude Code
-
-Claude Code's official integration path is MCP. Start or register mRoute as an MCP server:
+### Installation
 
 ```bash
-claude mcp add --scope project --transport stdio mroute -- node /ABSOLUTE/PATH/TO/packages/cli/dist/index.js serve mcp
+# Global CLI
+npm install -g mroute
+
+# Or with pnpm
+pnpm add -g mroute
+
+# Node SDK in project
+npm install mroute
 ```
 
-Or check in a project-scoped `.mcp.json` like the example in [examples/integrations/claude-code/.mcp.json](./examples/integrations/claude-code/.mcp.json).
-
-### AI SDK And Other OpenAI-Compatible Tools
-
-Use any OpenAI-compatible client against `http://127.0.0.1:8787/v1` and pass `provider/model` route IDs as the model name. A complete AI SDK example is in [examples/integrations/ai-sdk/openai-compatible.ts](./examples/integrations/ai-sdk/openai-compatible.ts).
-
-### Notes
-
-- The OpenAI-compatible surface is non-streaming today. Send `stream: false`.
-- mRoute route IDs follow the same `provider/model` shape used by Models.dev and OpenCode.
-- `mroute models` exposes the full imported catalog, while `mroute list` stays free-model-focused.
-- Claude Code integration is MCP-first because Anthropic officially documents MCP for Claude Code tool connectivity.
-
-## Runtime And Scenario Lab
-
-- Runtime state is local and inspectable: sessions, approvals, media, plugins, channels, nodes, cache, and security policy all live under the mRoute state root.
-- Set `MROUTE_STATE_DIR` to override the default state root for local runs, CI, or isolated testing.
-- The scenario engine is local-first:
-  - create a project from seed material
-  - build personas and a world model
-  - run simulation rounds
-  - generate a report
-  - chat with the resulting personas
-
-Example:
+### Environment Setup
 
 ```bash
-MROUTE_STATE_DIR=/tmp/mroute-state mroute scenario create \
-  --title "Council" \
-  --requirement "Model a city budget dispute." \
-  --seed "Alice is mayor. Bob runs the port. Carol leads the union."
+# Required: at least one provider API key
+export ANTHROPIC_API_KEY=sk-ant-...
+export OPENAI_API_KEY=sk-proj-...
+export GOOGLE_API_KEY=...
+export AWS_ACCESS_KEY_ID=...  # For Bedrock
 
-mroute scenario build <project-id>
-mroute scenario run <project-id> --rounds 2
-mroute scenario report <run-id>
-mroute scenario ask <run-id> <persona-id> "What do you want next?"
+# Optional: local Ollama
+export OLLAMA_BASE_URL=http://localhost:11434
+
+# Optional: configuration
+export MROUTE_DEFAULT_PROVIDER=anthropic
+export MROUTE_LOAD_BALANCING=cost-based  # priority | cost-based | latency-based | round-robin | least-loaded
+export MROUTE_FALLBACK_ENABLED=true
+export MROUTE_CACHE_ENABLED=true
 ```
 
-## Catalog And Execution
+### Usage Examples
 
-- `mroute models` imports the full Models.dev catalog.
-- `mroute list` and `pick` remain free-tier-first and use mRoute's routing rules.
-- Explicit `provider/model` chat can execute against:
-  - mRoute's built-in providers such as `openrouter`, `google`, `groq`, and `alibaba`
-  - Models.dev providers that publish an OpenAI-compatible endpoint
-- Catalog-only providers still appear in the catalog even when mRoute cannot execute them directly yet.
-
-Notes:
-
-- mRoute uses `provider/model` route IDs in the same style documented by OpenCode and Models.dev.
-- The CLI now exposes a broader tool surface: config, providers, models, run, chat, scenarios, API serve, and MCP serve.
-- Not every provider has the same free-tier shape. Some are ongoing free tiers, some are rate-limited included usage, and some are time-limited or monthly credits.
-
-## Current Scope
-
-- Browser UI currently covers runtime status, provider/model browsing, free-model discovery, best-model picking, live chat, and scenario inventory.
-- Scenario creation, simulation, reporting, persona chat, and approval handling are available in the SDK, CLI, API, and MCP surface.
-- The local gateway exposes `GET /v1/models` and `POST /v1/chat/completions` plus runtime/status endpoints such as `/runtime`, `/sessions`, `/approvals`, `/scenarios`, and `/cache`.
-
-## Current Security Scope
-
-- `standard` mode is the easy default and does not require extra sandbox dependencies.
-- `secure` mode currently enforces:
-  - outbound host approvals
-  - filesystem path approvals for runtime file operations
-  - shell policy enforcement through the runtime shell wrapper
-- `secure` mode is not a full container or kernel sandbox yet. It is runtime policy enforcement, not full host isolation.
-
-## Free-tier reality check
-
-The OpenRouter free-model pool is usable, but it is not uniformly stable. mRoute is designed to surface that reality instead of hiding it.
-
-![mRoute free model reliability study](./apps/web/src/assets/rate-limit-study.svg)
-
-- Official OpenRouter free-tier docs currently describe `20 RPM`, `50/day` for a fresh account, and `1000/day` after buying at least `$10` credits.
-- Our live sweep on `2026-03-27` tested `27` current free models with one math prompt and one code prompt each.
-- `2` models passed both prompts; most failures came from rate limits, provider errors, privacy restrictions, or timeouts.
-
-See [Rate limit study](./docs/rate-limit-study.md).
-
-## Repo layout
-
-```text
-packages/
-  core/
-  sdk-node/
-  cli/
-  adapter-contracts/
-  create-mroute/
-  llm-cache/
-  mcp/
-  scenario-engine/
-  sdk-python/
-apps/
-  docs/
-  api/
-  web/
-examples/
-  node/
-  nextjs/
-  python/
+**CLI Quick Chat:**
+```bash
+mroute chat "Explain quantum computing"
+mroute chat "Hello" --provider openai --model gpt-4o
 ```
 
-## Guides
+**Programmatic:**
+```typescript
+import { MRoute } from "mroute";
 
-- [Architecture](./docs/architecture.md)
-- [Adapter authoring](./docs/adapter-authoring.md)
-- [Local development](./docs/development.md)
-- [Integrations](./docs/integrations.md)
-- [Release process](./docs/release.md)
-- [Contributing](./CONTRIBUTING.md)
+const client = await new MRoute().initialize();
+
+// Route automatically based on load balancing strategy
+const response = await client.chat({
+  messages: [{ role: "user", content: "Hello!" }],
+  // provider omitted - uses load balancing
+});
+```
+
+**With Swarm:**
+```bash
+# Create a coding swarm
+mroute swarm create --topology hierarchical --strategy specialized
+mroute swarm add-agent --type coder --name "backend-dev"
+mroute swarm add-agent --type reviewer --name "code-reviewer"
+mroute swarm deploy
+
+# Execute task with swarm
+mroute do "Implement user authentication with JWT" --swarm my-swarm
+```
+
+**Workflow Automation:**
+```bash
+# Create workflow definition
+mroute workflow create my-workflow --trigger github_pr
+
+# Run manually
+mroute workflow run my-workflow
+
+# Schedule
+mroute workflow schedule my-workflow --cron "0 9 * * *"
+```
+
+---
+
+## Architecture
+
+### Core Design Principles
+
+1. **Direct Connections** — No intermediary services, connect directly to provider APIs
+2. **Automatic Failover** — If one provider fails, seamlessly retry with another
+3. **Cost Optimization** — Route to the cheapest provider that meets requirements
+4. **Circuit Breakers** — Prevent cascade failures with intelligent health tracking
+5. **Provider-Agnostic** — Easy to add new providers; unified interface
+6. **Swarm-Native** — Built for multi-agent orchestration from the ground up
+
+### Package Structure
+
+| Package | Install | Description |
+|---------|---------|-------------|
+| `mroute` | `npm i mroute` | Node SDK — main client |
+| `@mroute/core` | Included | Provider management, base implementations |
+| `@mroute/cli` | Included | Command-line interface |
+| `@mroute/api` | Standalone | REST API server |
+| `@mroute/web` | Standalone | Nuxt-based dashboard |
+| `@mroute/mcp` | Standalone | MCP server for Claude Code |
+| `@mroute/llm-cache` | Standalone | Caching layer |
+| `@mroute/nexus` | Standalone | Cloud/swarm types & client |
+
+---
+
+## Comparison with Alternatives
+
+| Feature | mRoute | LiteLLM | Direct SDKs |
+|---------|--------|---------|-------------|
+| **Direct API** | ✅ Native | ✅ Native | ✅ Native |
+| **Multi-provider** | ✅ 8+ providers | ✅ 100+ models | ❌ Single |
+| **Load Balancing** | ✅ 5 strategies | ⚠️ Simple | ❌ None |
+| **Circuit Breaker** | ✅ Built-in | ❌ | ❌ |
+| **Auto-failover** | ✅ Cascade retry | ⚠️ Basic | ❌ Manual |
+| **Cost Tracking** | ✅ Per-request | ⚠️ Limited | ❌ |
+| **Streaming** | ✅ With fallback | ✅ | ✅ |
+| **Agent Swarms** | ✅ Built-in | ❌ | ❌ |
+| **Workflow Engine** | ✅ Git triggers | ❌ | ❌ |
+| **CLI Toolchain** | ✅ 50+ commands | ⚠️ Limited | ❌ |
+| **REST API** | ✅ OpenAI-compatible | ✅ | ❌ |
+| **Web Dashboard** | ✅ Nuxt-based | ⚠️ Basic | ❌ |
+| **Self-hosted** | ✅ Fully local | ✅ | N/A |
+| **Offline/LAN** | ✅ Ollama | ✅ Ollama | ❌ |
+
+---
+
+## Use Cases
+
+### 1. Production LLM Gateway
+Build your own routing layer with full control over routing logic, cost optimization, and failover behavior.
+
+```typescript
+// Production-grade with all safeguards
+const client = new MRoute({
+  cache: { enabled: true, ttlMs: 60000 },
+});
+await client.initialize();
+// Automatic circuit breakers, failover, cost tracking enabled
+```
+
+### 2. Cost-Optimized Batch Processing
+Route cheap queries to Ollama/local models and expensive ones to Claude/GPT based on complexity analysis.
+
+### 3. High-Availability AI Services
+Build services that stay up even when major providers have outages. Circuit breakers automatically route around failures.
+
+### 4. AI Agent Teams (Swarms)
+Deploy specialized agents that collaborate on complex tasks:
+- Researcher agent gathers context
+- Coder agent implements
+- Reviewer agent validates
+- Deployer agent releases
+
+### 5. CI/CD Automation
+Git-triggered workflows for:
+- Automated code review on PR
+- Test generation on feature branches
+- Documentation updates on merge
+
+### 6. Local-First Development
+Work completely offline with Ollama, then seamlessly scale to cloud providers when needed.
+
+---
+
+## Configuration
+
+### Provider Configuration
+
+| Variable | Description |
+|----------|-------------|
+| `ANTHROPIC_API_KEY` | Claude models |
+| `OPENAI_API_KEY` | GPT models |
+| `GOOGLE_API_KEY` | Gemini models |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Bedrock models |
+| `GOOGLE_VERTEX_PROJECT` | Vertex AI |
+| `COHERE_API_KEY` | Cohere models |
+| `OLLAMA_BASE_URL` | Local models (default: http://localhost:11434) |
+
+### Load Balancing Options
+
+```bash
+# Priority-based (default)
+export MROUTE_LOAD_BALANCING=priority
+# Order: anthropic > openai > google > others
+
+# Cost-based routing
+export MROUTE_LOAD_BALANCING=cost-based
+# Routes to cheapest provider for each request
+
+# Latency-based
+export MROUTE_LOAD_BALANCING=latency-based
+# Uses historical response times
+
+# Round-robin
+export MROUTE_LOAD_BALANCING=round-robin
+# Even distribution across providers
+
+# Least-loaded
+export MROUTE_LOAD_BALANCING=least-loaded
+# Based on concurrent request count
+```
+
+---
+
+## Development
+
+```bash
+# Install dependencies
+pnpm install
+
+# Build all packages
+pnpm build
+
+# Run tests
+pnpm test
+
+# Run everything (lint + typecheck + test + build)
+pnpm check
+
+# Build specific package
+pnpm --filter @mroute/core build
+
+# Test specific package
+pnpm --filter @mroute/core test
+```
+
+### MCP Integration for Claude Code
+
+```bash
+pnpm --filter @mroute/cli build
+claude mcp add --scope project --transport stdio mroute \
+  -- node /ABSOLUTE/PATH/TO/packages/cli/dist/index.js serve mcp
+```
+
+---
 
 ## License
 
-[MIT](./LICENSE)
+MIT
+
+---
+
+<p align="center">
+  <strong>Direct API · Intelligent Routing · AI Orchestration</strong><br>
+  <a href="https://github.com/yourusername/mroute">GitHub</a> ·
+  <a href="https://docs.mroute.dev">Documentation</a> ·
+  <a href="https://discord.gg/mroute">Discord</a>
+</p>

@@ -2,7 +2,35 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-import type { MRouteCacheBridgeConfig, MRouteCacheConfig } from "@mroute/core";
+// LMCache bridge configuration
+export interface MRouteCacheBridgeConfig {
+  /** Bridge kind identifier */
+  kind?: string;
+  /** The engine type for LMCache (e.g., vllm, sglang) */
+  engine?: string;
+  /** The bridge mode: kv-offload, kv-proxy, etc. */
+  mode?: "kv-offload" | "kv-proxy" | "prefetch";
+  /** Optional endpoint URL for the bridge */
+  endpoint?: string;
+  /** Additional metadata */
+  metadata?: Record<string, unknown>;
+}
+
+/** Cache configuration options */
+export interface MRouteCacheConfig {
+  /** Cache backend type */
+  backend?: "memory" | "file" | "redis" | "disabled";
+  /** Time to live in milliseconds */
+  ttlMs?: number;
+  /** Namespace for cache keys */
+  namespace?: string;
+  /** File path for file-based cache */
+  filePath?: string;
+  /** Redis URL for redis backend */
+  redisUrl?: string;
+  /** LMCache bridge configuration */
+  bridge?: MRouteCacheBridgeConfig;
+}
 
 export interface CacheableChatRequest {
   provider: string;
@@ -349,5 +377,3 @@ export function createLmcacheBridge(
     summary: `LMCache bridge configured for ${bridge.engine ?? "vllm"} in ${bridge.mode ?? "kv-offload"} mode${bridge.endpoint ? ` via ${bridge.endpoint}` : ""}.`
   };
 }
-
-export type { MRouteCacheBridgeConfig, MRouteCacheConfig } from "@mroute/core";

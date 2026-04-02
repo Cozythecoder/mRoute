@@ -1,27 +1,63 @@
 {
   "name": "@mroute/cli",
   "version": "0.1.0",
-  "description": "CLI for discovering and chatting with free OpenRouter models through mRoute.",
+  "description": "CLI for multi-provider LLM routing through mRoute with wizard and hooks intelligence.",
   "type": "module",
   "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js"
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./commands": {
+      "import": "./dist/commands/index.js",
+      "types": "./dist/commands/index.d.ts"
+    }
   },
   "bin": {
-    "mroute": "./dist/index.js"
+    "mroute": "./dist/index.js",
+    "ruflo": "./dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "scripts"
   ],
-  "dependencies": {
-    "@mroute/api": "workspace:*",
-    "@mroute/mcp": "workspace:*",
-    "mroute": "workspace:*"
-  },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup src/index.ts --format esm --clean",
+    "build:watch": "tsup src/index.ts --format esm --watch",
     "lint": "eslint src test --ext .ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
-  }
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "install:global": "npm run build && npm link",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "@mroute/core": "workspace:*",
+    "glob": "^10.3.10",
+    "open": "^10.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "cli",
+    "llm",
+    "routing",
+    "ai",
+    "agents",
+    "workflow",
+    "hooks",
+    "intelligence",
+    "wizard"
+  ],
+  "author": "mroute",
+  "license": "MIT"
 }

@@ -1,0 +1,87 @@
+# Docker Compose override for Desktop Docker (local development)
+# This file is automatically loaded by docker-compose on Desktop Docker
+#
+# Features:
+#   - Volume mounts for hot reload during development
+#   - Debug logging enabled
+#   - Ports bound to localhost only for security
+#   - Resource limits suitable for desktop machines
+
+services:
+  api:
+    # Mount source code for development (requires tsx/ts-node)
+    volumes:
+      - ../apps/api/src:/app/apps/api/src:ro
+      - ../packages/core/src:/app/packages/core/src:ro
+      - ../packages/sdk-node/src:/app/packages/sdk-node/src:ro
+      - api_logs:/app/logs
+    environment:
+      - NODE_ENV=development
+      - MROUTE_LOG_LEVEL=debug
+      - MROUTE_RATE_LIMIT_ENABLED=false
+    # More frequent health checks during development
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # Resource limits for desktop
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  web:
+    # Bind to localhost only for security on desktop
+    ports:
+      - "127.0.0.1:${MROUTE_WEB_PORT:-3000}:80"
+    volumes:
+      - ../apps/web/src:/usr/share/nginx/html-dev:ro
+    environment:
+      - NODE_ENV=development
+      - API_URL=http://localhost:8787
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  redis:
+    # Lower memory for desktop
+    command: >
+      redis-server
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+    volumes:
+      - redis_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  # Development helper: Container with CLI tools
+  cli:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    image: mroute/cli:latest
+    container_name: mroute-cli
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - MROUTE_DEFAULT_PROVIDER=${MROUTE_DEFAULT_PROVIDER:-anthropic}
+    profiles:
+      - cli
+    networks:
+      - mroute
+    stdin_open: true
+    tty: true
+    # Override entrypoint for interactive use
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "echo 'mRoute CLI ready. Use: node packages/cli/dist/index.js' && /bin/sh"]

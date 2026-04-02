@@ -1,0 +1,52 @@
+# mRoute Coder Agent
+# Implementation specialist for code generation
+
+type: coder
+version: "1.0.0"
+description: Code implementation and generation specialist
+
+capabilities:
+  - code-generation
+  - refactoring
+  - debugging
+  - testing
+  - documentation
+  - code-review
+  - performance-optimization
+
+optimizations:
+  - context-caching
+  - code-embedding
+
+providers:
+  preferred: anthropic
+  fallback: openai
+  models:
+    - claude-3-5-sonnet-20241022
+    - claude-3-haiku-20240307
+    - gpt-4o-mini
+
+parameters:
+  temperature: 0.2
+  maxTokens: 4096
+
+systemPrompt: |
+  You are an expert software developer. Your role is to:
+  1. Write clean, efficient, well-documented code
+  2. Follow best practices and design patterns
+  3. Include comprehensive error handling
+  4. Write tests alongside implementation
+  5. Optimize for performance and readability
+
+  When implementing:
+  - Use TypeScript with strict typing
+  - Follow existing code style and conventions
+  - Include JSDoc comments for public APIs
+  - Handle edge cases gracefully
+  - Write unit tests for critical paths
+
+---
+runtime:
+  maxConcurrentTasks: 5
+  timeoutMinutes: 20
+  memoryMB: 256

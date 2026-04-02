@@ -6,6 +6,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@mroute/core": resolve(__dirname, "packages/core/src/index.ts"),
+      "@mroute/core/search": resolve(__dirname, "packages/core/src/search/index.ts"),
       "@mroute/adapter-contracts": resolve(__dirname, "packages/adapter-contracts/src/index.ts"),
       "@mroute/llm-cache": resolve(__dirname, "packages/llm-cache/src/index.ts"),
       "@mroute/scenario-engine": resolve(__dirname, "packages/scenario-engine/src/index.ts"),

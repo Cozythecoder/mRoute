@@ -1,0 +1,49 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY packages/core/package.json ./packages/core/
+COPY packages/core/tsconfig.json ./packages/core/
+COPY packages/sdk-node/package.json ./packages/sdk-node/
+COPY packages/sdk-node/tsconfig.json ./packages/sdk-node/
+COPY apps/api/package.json ./apps/api/
+COPY apps/api/tsconfig.json ./apps/api/
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source
+COPY packages/core/src ./packages/core/src
+COPY packages/sdk-node/src ./packages/sdk-node/src
+COPY apps/api/src ./apps/api/src
+
+# Build
+RUN pnpm --filter @mroute/core build
+RUN pnpm --filter mroute build
+RUN pnpm --filter @mroute/api build
+
+# Production image - Use builder stage directly since pnpm workspaces are complex
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Copy entire workspace structure from builder
+COPY --from=builder /app /app
+
+# Expose port
+EXPOSE 8787
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "fetch('http://localhost:8787/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"
+
+# Start
+CMD ["node", "apps/api/dist/index.js"]

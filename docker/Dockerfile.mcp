@@ -1,0 +1,43 @@
+# mRoute MCP Server Dockerfile
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+RUN npm install -g pnpm
+
+# Copy workspace
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/core/package.json ./packages/core/
+COPY packages/core/tsconfig.json ./packages/core/
+COPY packages/sdk-node/package.json ./packages/sdk-node/
+COPY packages/sdk-node/tsconfig.json ./packages/sdk-node/
+COPY plugin/package.json ./plugin/
+
+RUN pnpm install --frozen-lockfile
+
+# Copy source
+COPY packages/core/src ./packages/core/src
+COPY packages/sdk-node/src ./packages/sdk-node/src
+COPY plugin ./plugin
+
+# Build
+RUN pnpm --filter @mroute/core build
+RUN pnpm --filter mroute build
+# Build plugin if tsconfig exists
+RUN if [ -f plugin/tsconfig.json ]; then pnpm --filter @mroute/plugin-system build || cd plugin && npx tsc; else mkdir -p plugin/dist && cp plugin/*.ts plugin/dist/ 2>/dev/null || echo "Plugin build skipped"; fi
+
+# Production
+FROM node:20-alpine AS production
+
+WORKDIR /app
+
+COPY --from=builder /app/packages/core/dist ./packages/core/dist
+COPY --from=builder /app/packages/sdk-node/dist ./packages/sdk-node/dist
+COPY --from=builder /app/plugin ./plugin
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
+
+# MCP runs on stdio, no port needed
+CMD ["node", "plugin/mcp-server.ts"]
+# Fallback to compiled version if exists
+CMD ["sh", "-c", "if [ -f plugin/dist/mcp-server.js ]; then node plugin/dist/mcp-server.js; else node plugin/mcp-server.ts; fi"]

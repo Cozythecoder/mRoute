@@ -1,39 +1,35 @@
 import { MRoute } from "mroute";
 
 async function main() {
-  const client = new MRoute({
-    apiKey: process.env.OPENROUTER_API_KEY
-  });
+  const client = new MRoute();
+  await client.initialize();
 
-  const freeModels = await client.listFreeModels({ refresh: true });
-  const picked = await client.pickModel({
-    modality: "text",
-    tools: false,
-    minContext: 32000,
-    refresh: true
-  });
+  // List available providers
+  const providers = client.listProviders();
+  console.log("Available providers:", providers);
 
+  // List available models
+  const models = await client.listModels();
+  console.log("Available models:", models.slice(0, 5), "...");
+
+  // Send a chat request using a specific model
   const response = await client.chat({
-    messages: [
-      {
-        role: "user",
-        content: "Reply with exactly: ok"
-      }
-    ]
+    messages: [{ role: "user", content: "Reply with exactly: ok" }]
   });
 
   console.log(
     JSON.stringify(
       {
-        freeModelCount: freeModels.length,
-        pickedModel: picked?.id ?? null,
+        modelCount: models.length,
         chatModel: response.model,
-        answer: response.choices[0]?.message.content ?? null
+        answer: response.content ?? null
       },
       null,
       2
     )
   );
+
+  await client.shutdown();
 }
 
 void main();
